@@ -295,6 +295,33 @@ def from_reqif(data: bytes) -> List[Requirement]:
         raise ExtractionError(str(exc)) from exc
 
 
+def _cap_attributes(raw: dict) -> dict:
+    """Keep a small typed-attribute map. Drops anything that is not a plain value."""
+    kept = {}
+    for kind in ("integer", "real", "boolean", "date", "enumeration"):
+        block = raw.get(kind)
+        if not isinstance(block, dict):
+            continue
+        clean = {}
+        for key, value in list(block.items())[:12]:
+            name = str(key).replace("\x00", "").strip()[:80]
+            if not name:
+                continue
+            if kind == "integer" and isinstance(value, int) and not isinstance(value, bool):
+                clean[name] = max(-10**9, min(10**9, value))
+            elif kind == "real" and isinstance(value, (int, float)) and not isinstance(value, bool):
+                number = float(value)
+                if number == number and abs(number) != float("inf"):
+                    clean[name] = max(-1e12, min(1e12, number))
+            elif kind == "boolean" and isinstance(value, bool):
+                clean[name] = value
+            elif kind in {"date", "enumeration"} and isinstance(value, str):
+                clean[name] = value.replace("\x00", "").strip()[:80]
+        if clean:
+            kept[kind] = clean
+    return kept
+
+
 def requirement_from_mapping(row: dict) -> Requirement:
     depends = row.get("depends_on") or []
     if isinstance(depends, str):
@@ -302,6 +329,7 @@ def requirement_from_mapping(row: dict) -> Requirement:
     reviews = row.get("reviews") if isinstance(row.get("reviews"), list) else []
     external = row.get("external") if isinstance(row.get("external"), dict) else {}
     llm = row.get("llm") if isinstance(row.get("llm"), dict) else None
+    attributes = row.get("attributes") if isinstance(row.get("attributes"), dict) else {}
     status = str(row.get("verification_status") or "Not started").strip() or "Not started"
     clean_depends = [str(d).strip()[:MAX_ID_CHARS] for d in depends if str(d).strip()][:MAX_DEPENDS]
     clean_reviews = [r for r in reviews if isinstance(r, dict)][:MAX_REVIEWS]
@@ -317,6 +345,8 @@ def requirement_from_mapping(row: dict) -> Requirement:
         evidence=str(row.get("evidence") or "").strip()[:500],
         reviews=clean_reviews,
         external={str(k)[:40]: str(v)[:80] for k, v in list(external.items())[:8]},
+        xhtml=str(row.get("xhtml") or "").replace("\x00", "")[:MAX_TEXT_CHARS],
+        attributes=_cap_attributes(attributes),
         llm=llm,
     )
 

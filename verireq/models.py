@@ -17,6 +17,8 @@ class Requirement:
     evidence: str = ""
     reviews: list = field(default_factory=list)  # {reviewer, review, priority, disposition}
     external: dict = field(default_factory=dict)  # {"jira": "PROJ-1"}
+    xhtml: str = ""  # sanitized ReqIF.Text markup; plain text stays in text
+    attributes: dict = field(default_factory=dict)  # typed ReqIF values that are not first-class fields
     llm: Optional[dict] = None
 
     def to_dict(self):

@@ -14,6 +14,7 @@ The running name is [`verireq/brand.py`](verireq/brand.py). Repository: [github.
 - Local rule engine that runs with the model pass and Jira connector both off
 - Saved projects in local SQLite (`VERIREQ_DATA_DIR`), with autosave. The file stays on the machine you start.
 - Optional local embeddings (`all-MiniLM-L6-v2`) for near-duplicates. Off unless `VERIREQ_EMBEDDINGS` is set. Wording checks remain the default.
+- ReqIF enumeration, integer, real, boolean, and date attributes, with XHTML text kept and reviewer ballots round-tripped
 
 ## Planned integrations
 
@@ -31,7 +32,6 @@ These are not in the current build. The names belong to their owners. VeriReq is
 
 ## v0.4: deeper interchange
 
-- Richer ReqIF (enumerations, more attribute types, round-trip of reviewer ballots)
 - Traceability diff between revisions
 
 ## Deployment and data control
