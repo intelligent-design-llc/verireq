@@ -18,6 +18,9 @@ dependencies = [
   "setuptools==84.1.0",
 ]
 
+[project.optional-dependencies]
+semantic = ["sentence-transformers==6.3.0"]
+
 [project.urls]
 Homepage = "https://copilot.intelligent-design.us"
 Repository = "https://github.com/intelligent-design-llc/verireq"

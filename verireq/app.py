@@ -28,6 +28,7 @@ from .jira_connector import JiraError, config as jira_config, pull_statuses, pus
 from .library import suggest
 from .models import Requirement
 from .profiles import ProfileError, get_registry, resolve_profile
+from .semantic import public_status as embedding_status
 from .reqif import dumps as reqif_dumps
 from .store import StoreError
 from .store import create_project, delete_project, get_project, list_projects, rename_project, save_project
@@ -94,6 +95,7 @@ def get_config():
         "xray": {"enabled": False, "file_exchange": True},
         "reqif": {"enabled": True},
         "storage": {"local": True},
+        "embeddings": embedding_status(),
     }
 
 

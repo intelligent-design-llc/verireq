@@ -13,6 +13,7 @@ The running name is [`verireq/brand.py`](verireq/brand.py). Repository: [github.
 - Xray JSON and JUnit file exchange, with no Xray account
 - Local rule engine that runs with the model pass and Jira connector both off
 - Saved projects in local SQLite (`VERIREQ_DATA_DIR`), with autosave. The file stays on the machine you start.
+- Optional local embeddings (`all-MiniLM-L6-v2`) for near-duplicates. Off unless `VERIREQ_EMBEDDINGS` is set. Wording checks remain the default.
 
 ## Planned integrations
 

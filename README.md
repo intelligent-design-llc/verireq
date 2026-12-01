@@ -14,7 +14,7 @@ The product name, taglines, and module names live in [`verireq/brand.py`](verire
 
 ## Export control and data handling
 
-The checker runs fully on the machine you start. With the model pass left unconfigured and the Jira connector left unconfigured, requirement text is not sent to a model provider or to Jira. Saved projects stay in a local SQLite file on that machine. That is the mode to use when the text is ITAR/EAR-controlled or otherwise export-controlled: nothing in the rule engine, the verification draft, the spreadsheet, the ReqIF file, the Xray file, or the project database calls out.
+The checker runs fully on the machine you start. With the model pass left unconfigured, the local embedding model left unconfigured, and the Jira connector left unconfigured, requirement text is not sent to a model provider or to Jira. Saved projects stay in a local SQLite file on that machine. That is the mode to use when the text is ITAR/EAR-controlled or otherwise export-controlled: nothing in the rule engine, the verification draft, the spreadsheet, the ReqIF file, the Xray file, or the project database calls out. The embedding model, when you turn it on, runs locally. It downloads only if you set `VERIREQ_EMBEDDINGS_DOWNLOAD` or build the image with `--build-arg VERIREQ_EMBEDDINGS=1`.
 
 Confirm both connectors are off before you load controlled data:
 
@@ -122,6 +122,12 @@ Without these variables the app is rule-based only and nothing leaves the machin
 
 If a call fails, the rule-based result is kept. Only requirements with quality findings are sent, and only after you confirm in the UI.
 
+### Local embeddings (optional)
+
+Near-duplicates normally use shared wording. Set `VERIREQ_EMBEDDINGS=1` to also compare meaning with `all-MiniLM-L6-v2`, a small sentence-transformers model of about 100 MB. Install it with `pip install -e ".[semantic]"`. The weights are fetched only when `VERIREQ_EMBEDDINGS_DOWNLOAD=1`, or when the image is built with `--build-arg VERIREQ_EMBEDDINGS=1`. After that, comparison stays on this machine. If the library or the weights are missing, the wording check is used and the page says semantic comparison is off.
+
+The model card declares Apache-2.0. Its training mix includes MS MARCO, whose own terms are non-commercial research. See [NOTICE](NOTICE). Contradiction checks still use the rule cues: shall / shall not, numeric bounds (with unit conversion such as g and kg), and mismatched units.
+
 ## Rule catalogue
 
 Shared checks, with modal wording taken from the selected profile:
@@ -150,6 +156,7 @@ Shared checks, with modal wording taken from the selected profile:
 | CON-01 | Near-duplicate statement | Medium |
 | CON-02 | Contradictory bounds | High |
 | CON-03 | Contradictory obligation | High |
+| CON-04 | Inconsistent units on two similar statements | Medium |
 | TRACE-01 | Broken parent link | High |
 | TRACE-02 | Broken dependency | High |
 | TRACE-03 | Orphan requirement (only when the set uses links) | Medium |
