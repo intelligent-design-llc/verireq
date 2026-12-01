@@ -65,7 +65,7 @@ There is no live Xray subscription in this build, and no claim that a vendor has
 
 ### Planned, not shipped
 
-A direct IBM DOORS / DOORS Next connector and MBSE links (Dassault Cameo / MagicDraw, Eclipse Capella, and a generic SysML v2 API) are roadmap items only. This build does not talk to those products. The ReqIF file is the interchange path you can use with them today. See [ROADMAP.md](ROADMAP.md). Cameo, MagicDraw, Capella, DOORS, and SysML names belong to their owners.
+A direct IBM DOORS / DOORS Next connector and MBSE links (Dassault Cameo / MagicDraw, Eclipse Capella, and a generic SysML v2 API) are roadmap items only. This build does not talk to those products. The ReqIF file is the interchange path you can use with them today. See [ROADMAP.md](ROADMAP.md) and the plan in [docs/connectors-plan.md](docs/connectors-plan.md). Cameo, MagicDraw, Capella, DOORS, and SysML names belong to their owners.
 
 ## Quickstart
 
