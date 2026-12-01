@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
+from .layout import layered_layout
 from .models import Finding, Requirement
 
 
@@ -25,7 +26,12 @@ def link_graph(reqs: List[Requirement]) -> dict:
             edges.append({"from": r.parent_id, "to": r.id, "kind": "parent"})
         for dep in r.depends_on:
             edges.append({"from": r.id, "to": dep, "kind": "depends"})
-    return {"nodes": [{"id": i} for i in ids], "edges": edges, "known": sorted(known)}
+    return {
+        "nodes": [{"id": i} for i in ids],
+        "edges": edges,
+        "known": sorted(known),
+        "layout": layered_layout(ids, edges),
+    }
 
 
 def trace_findings(reqs: List[Requirement]) -> List[Finding]:
