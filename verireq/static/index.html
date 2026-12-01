@@ -90,6 +90,11 @@
   button.ghost { background: transparent; color: var(--accent-2); border: 1px solid var(--line-strong); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .project-bar select, .project-bar input[type="text"] { width: 14rem; max-width: 40vw; }
+  #save-state { min-width: 8rem; transition: color 160ms ease; }
+  #save-state.ok { color: var(--ok); }
+  #save-state.warn { color: var(--warn); }
+  @media (prefers-reduced-motion: reduce) { #save-state { transition: none; } }
   .muted { color: var(--muted); font-size: 12px; }
   .err { color: var(--bad); font-weight: 680; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 880px; }
@@ -161,6 +166,19 @@
     <div class="row-actions">
       <button class="act" id="load-demo" type="button">Load demo project</button>
       <span class="muted">DemoSat is a fictional small-satellite set stored in this app. Nothing is uploaded and nothing leaves this process.</span>
+    </div>
+    <div class="card project-bar">
+      <div class="row-actions" style="margin-top:0">
+        <label for="project-list">Saved projects</label>
+        <select id="project-list" aria-label="Saved projects"></select>
+        <label for="project-name" class="muted">Name</label>
+        <input id="project-name" type="text" maxlength="120" aria-label="Project name" placeholder="Project name" autocomplete="off">
+        <button class="act" id="project-saveas" type="button">Save as</button>
+        <button class="ghost" id="project-rename" type="button">Rename</button>
+        <button class="ghost" id="project-delete" type="button">Delete</button>
+        <span id="save-state" class="muted" role="status" aria-live="polite">Not saved yet</span>
+      </div>
+      <p class="muted">Projects are saved in a local database on this machine. They are not uploaded.</p>
     </div>
   </section>
   <nav class="tabs" id="modules" role="tablist" aria-label="Modules"></nav>
@@ -258,6 +276,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let PROFILES = [], CONFIG = null, SELECTED = "", STATE = null, ROWS = [];
+let PROJECT = null, saveTimer = null, booting = true, editGen = 0;
 
 const CLOSURE = (status, evidence) => {
   const ev = String(evidence || "").trim();
@@ -284,6 +303,81 @@ async function boot() {
   $("llm").disabled = !cfg.llm.enabled;
   $("llm").textContent = cfg.llm.enabled ? "Model rewrite" : "Model rewrite (off)";
   renderProfiles(); renderTabs(); renderStrip(); renderVerify();
+  try {
+    await refreshProjects();
+    if (PROJECTS.current_id) await openProject(PROJECTS.current_id, true);
+  } catch (err) {
+    setSaveState("err", "Could not read saved projects.");
+  }
+  booting = false;
+}
+let PROJECTS = { projects: [], current_id: "" };
+function setSaveState(kind, text) {
+  const el = $("save-state");
+  el.className = kind ? "muted " + kind : "muted";
+  el.textContent = text;
+}
+function snapshot() { return { profile_id: SELECTED, rows: ROWS, analysis: STATE }; }
+function detachProject() {
+  PROJECT = null;
+  clearTimeout(saveTimer);
+  if ($("project-list")) $("project-list").value = "";
+  setSaveState("warn", "Not saved yet");
+  $("project-rename").disabled = true;
+  $("project-delete").disabled = true;
+}
+function scheduleSave() {
+  if (booting) return;
+  if (!PROJECT) { setSaveState("warn", "Not saved yet"); return; }
+  const gen = ++editGen;
+  setSaveState("warn", "Unsaved changes");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { flushSave(gen); }, 700);
+}
+async function flushSave(gen) {
+  if (!PROJECT) return;
+  const expected = PROJECT.updated_at;
+  const sent = gen;
+  setSaveState("", "Saving…");
+  const r = await fetch("/api/projects/" + PROJECT.id, {
+    method: "PUT", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ name: PROJECT.name, updated_at: expected, document: snapshot() }),
+  });
+  const j = await r.json();
+  if (r.status === 409) { setSaveState("err", "Saved elsewhere. Open the project again."); return; }
+  if (!r.ok) { setSaveState("err", j.detail || "Could not save."); return; }
+  if (PROJECT && PROJECT.updated_at === expected) PROJECT.updated_at = j.updated_at;
+  if (editGen === sent) setSaveState("ok", "Saved");
+  await refreshProjects();
+}
+async function refreshProjects() {
+  const r = await fetch("/api/projects");
+  PROJECTS = await r.json();
+  const current = PROJECT ? PROJECT.id : "";
+  $("project-list").innerHTML = `<option value="">No saved project</option>` + (PROJECTS.projects || []).map(p =>
+    `<option value="${esc(p.id)}">${esc(p.name)} (${p.requirement_count})</option>`).join("");
+  $("project-list").value = current;
+}
+async function openProject(id, quiet) {
+  if (!id) { detachProject(); return; }
+  const r = await fetch("/api/projects/" + encodeURIComponent(id));
+  const j = await r.json();
+  if (!r.ok) { showError(j.detail || "Could not open that project."); return; }
+  PROJECT = { id: j.id, name: j.name, updated_at: j.updated_at };
+  $("project-name").value = j.name;
+  $("project-rename").disabled = false;
+  $("project-delete").disabled = false;
+  const doc = j.document || {};
+  if (doc.profile_id) { SELECTED = doc.profile_id; renderProfiles(); renderStrip(); }
+  if (doc.analysis) adopt(doc.analysis, false);
+  if (Array.isArray(doc.rows) && doc.rows.length) {
+    ROWS = doc.rows;
+    renderEditor();
+  }
+  await refreshProjects();
+  $("project-list").value = j.id;
+  setSaveState("ok", "Saved");
+  if (!quiet) $("status").textContent = "Opened " + j.name + ".";
 }
 function profile() { return PROFILES.find(p => p.id === SELECTED) || PROFILES[0]; }
 function renderProfiles() {
@@ -345,13 +439,14 @@ function renderEditor() {
     el.onchange = () => applyEdit(el);
     if (el.dataset.f === "text") el.oninput = () => { applyEdit(el); suggest(el); };
   });
-  $("editor").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { ROWS.splice(+b.dataset.del, 1); renderEditor(); });
+  $("editor").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { ROWS.splice(+b.dataset.del, 1); renderEditor(); scheduleSave(); });
 }
 function applyEdit(el) {
   const row = ROWS[+el.dataset.i]; if (!row) return;
   if (el.dataset.f === "depends") row.depends_on = el.value.split(/[,;]/).map(s => s.trim()).filter(Boolean);
   else row[el.dataset.f] = el.value;
   if (el.dataset.f === "id") row.id_generated = false;
+  scheduleSave();
 }
 let suggTimer;
 function suggest(el) {
@@ -380,13 +475,15 @@ $("load-demo").onclick = async () => {
   const j = await r.json();
   document.querySelector("main").removeAttribute("aria-busy");
   if (!r.ok) { showError(j.detail); return; }
+  detachProject();
   SELECTED = j.profile.id;
   renderProfiles(); renderStrip();
-  adopt(j);
+  adopt(j, false);
   selectTab("verify");
-  $("status").textContent = "DemoSat loaded. " + j.summary.requirements + " requirements, profile " + j.profile.name + ".";
+  $("project-name").value = "DemoSat";
+  $("status").textContent = "DemoSat loaded. " + j.summary.requirements + " requirements, profile " + j.profile.name + ". Save as to keep a copy on this machine.";
 };
-function adopt(j) {
+function adopt(j, persist) {
   STATE = j;
   ROWS = j.requirements.map(r => ({...r}));
   renderEditor(); renderAnalyze(); renderTrace(); renderVerify(); renderInsight();
@@ -394,6 +491,7 @@ function adopt(j) {
   $("jira-push").disabled = !CONFIG.jira.enabled;
   $("jira-pull").disabled = !CONFIG.jira.enabled || !ROWS.some(r => r.external && r.external.jira);
   $("profile-used").textContent = "Profile used: " + j.profile.name + " (" + j.profile.id + ").";
+  if (persist !== false) scheduleSave();
 }
 function renderAnalyze() {
   if (!STATE) return;
@@ -482,6 +580,7 @@ function renderVerify() {
     row.closure = CLOSURE(row.verification_status, row.evidence);
     if (STATE) STATE.requirements[+el.dataset.i] = {...row, closure: row.closure};
     refreshClosure();
+    scheduleSave();
   });
 }
 function refreshClosure() {
@@ -522,7 +621,65 @@ function saveReview(el) {
   row.reviews[idx] = { ...row.reviews[idx], [el.dataset.key]: el.value };
   check();
 }
-$("add").onclick = () => { ROWS.push(blankRow()); renderEditor(); selectTab("spec"); };
+$("add").onclick = () => { ROWS.push(blankRow()); renderEditor(); selectTab("spec"); scheduleSave(); };
+$("project-rename").disabled = true;
+$("project-delete").disabled = true;
+$("project-list").onchange = async () => {
+  const id = $("project-list").value;
+  if (PROJECT && id !== PROJECT.id && $("save-state").textContent === "Unsaved changes") {
+    if (!confirm("Open another project and leave the unsaved changes?")) {
+      $("project-list").value = PROJECT.id;
+      return;
+    }
+  }
+  if (!id) { detachProject(); return; }
+  await openProject(id, false);
+};
+$("project-saveas").onclick = async () => {
+  const name = $("project-name").value.trim();
+  if (!name) { showError("Give the project a name."); return; }
+  const r = await fetch("/api/projects", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ name, document: snapshot() }),
+  });
+  const j = await r.json();
+  if (!r.ok) { showError(j.detail || "Could not save."); return; }
+  PROJECT = { id: j.id, name: j.name, updated_at: j.updated_at };
+  $("project-rename").disabled = false;
+  $("project-delete").disabled = false;
+  await refreshProjects();
+  $("project-list").value = j.id;
+  setSaveState("ok", "Saved");
+  $("status").textContent = "Saved as " + j.name + ".";
+};
+$("project-rename").onclick = async () => {
+  if (!PROJECT) { showError("Open a saved project before renaming it."); return; }
+  const name = $("project-name").value.trim();
+  if (!name) { showError("Give the project a name."); return; }
+  const r = await fetch("/api/projects/" + PROJECT.id + "/rename", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ name }),
+  });
+  const j = await r.json();
+  if (!r.ok) { showError(j.detail || "Could not rename."); return; }
+  PROJECT.name = j.name;
+  PROJECT.updated_at = j.updated_at;
+  await refreshProjects();
+  $("project-list").value = PROJECT.id;
+  $("status").textContent = "Renamed to " + j.name + ".";
+};
+$("project-delete").onclick = async () => {
+  if (!PROJECT) return;
+  if (!confirm("Delete “" + PROJECT.name + "”? This cannot be undone.")) return;
+  const id = PROJECT.id;
+  const r = await fetch("/api/projects/" + id, { method: "DELETE" });
+  const j = await r.json();
+  if (!r.ok) { showError(j.detail || "Could not delete."); return; }
+  detachProject();
+  $("project-name").value = "";
+  await refreshProjects();
+  $("status").textContent = "Deleted the saved project.";
+};
 $("check").onclick = () => { ROWS.forEach((_, i) => {}); check(); selectTab("verify"); };
 $("file").onchange = async () => {
   const fd = new FormData(); fd.append("file", $("file").files[0]); fd.append("profile", SELECTED);

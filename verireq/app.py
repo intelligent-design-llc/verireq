@@ -1,8 +1,9 @@
 """FastAPI app: single-page UI + JSON API.
 
-Uploads are processed in memory and are not stored. The Jira connector is
-optional and stays off until its environment variables are set. Xray and
-ReqIF interchange are local files; they do not call a vendor service.
+Uploads are analysed in memory. A saved project is written only to the local
+SQLite file under VERIREQ_DATA_DIR. The Jira connector is optional and stays
+off until its environment variables are set. Xray and ReqIF interchange are
+local files; they do not call a vendor service.
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ from .library import suggest
 from .models import Requirement
 from .profiles import ProfileError, get_registry, resolve_profile
 from .reqif import dumps as reqif_dumps
+from .store import StoreError
+from .store import create_project, delete_project, get_project, list_projects, rename_project, save_project
 from .xray_connector import export_execution, export_junit, import_results
 
 STATIC = Path(__file__).parent / "static"
@@ -89,6 +92,7 @@ def get_config():
                  "issue_type": jira["issue_type"]},
         "xray": {"enabled": False, "file_exchange": True},
         "reqif": {"enabled": True},
+        "storage": {"local": True},
     }
 
 
@@ -101,6 +105,57 @@ def list_profiles():
 def _download_name(name: str) -> str:
     cleaned = _NAME_RE.sub("-", name).strip(".-")
     return cleaned or "download"
+
+
+@app.get("/api/projects")
+def projects_list():
+    return _store_call(list_projects)
+
+
+@app.post("/api/projects")
+async def projects_create(request: Request):
+    body = await request.json()
+    name = body.get("name") if isinstance(body, dict) else None
+    document = body.get("document") if isinstance(body, dict) else None
+    return _store_call(create_project, name, document)
+
+
+@app.get("/api/projects/{project_id}")
+def projects_open(project_id: str):
+    return _store_call(get_project, project_id)
+
+
+@app.put("/api/projects/{project_id}")
+async def projects_save(project_id: str, request: Request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Project document must be an object.")
+    return _store_call(
+        save_project,
+        project_id,
+        body.get("document"),
+        str(body.get("updated_at") or "") or None,
+        body.get("name") if "name" in body else None,
+    )
+
+
+@app.post("/api/projects/{project_id}/rename")
+async def projects_rename(project_id: str, request: Request):
+    body = await request.json()
+    name = body.get("name") if isinstance(body, dict) else None
+    return _store_call(rename_project, project_id, name)
+
+
+@app.delete("/api/projects/{project_id}")
+def projects_delete(project_id: str):
+    return _store_call(delete_project, project_id)
+
+
+def _store_call(fn, *args):
+    try:
+        return fn(*args)
+    except StoreError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
 
 
 @app.get("/api/demo")
