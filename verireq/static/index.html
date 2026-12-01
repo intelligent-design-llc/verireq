@@ -129,7 +129,14 @@
   .Inprogress { background: rgba(140, 190, 255, 0.15); color: var(--accent-2); }
   .sugg { margin-top: 6px; font-size: 12px; color: var(--muted); }
   .sugg button { margin: 2px 4px 0 0; }
-  svg.graph { width: 100%; height: auto; min-height: 180px; background: #081422; border-radius: 12px; }
+  .graph-scroll {
+    max-height: 440px; overflow: auto; border-radius: 12px; background: #081422;
+    touch-action: none; cursor: grab;
+  }
+  .graph-scroll:active { cursor: grabbing; }
+  .graph-scroll:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  svg.graph { display: block; background: #081422; }
+  @media (prefers-reduced-motion: reduce) { .graph-scroll, svg.graph { scroll-behavior: auto; } }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 20px 28px; }
   .hidden { display: none; }
   @media (max-width: 1100px) {
@@ -225,8 +232,18 @@
   <section id="panel-trace" class="panel hidden" role="tabpanel" aria-labelledby="tab-trace">
     <div class="card">
       <b>Dependency graph</b>
-      <p class="muted">Solid lines are parent to child. Dashed lines are dependencies.</p>
-      <svg class="graph" id="graph" viewBox="0 0 800 280" role="img" aria-label="Dependency graph"><text x="24" y="40" fill="#c5d8ea" font-size="13">No links yet. Load the demo project to see a parent tree.</text></svg>
+      <p class="muted" id="graph-help">Solid lines are parent to child. Dashed lines are dependencies. Focus the graph, then use the arrow keys to pan and plus or minus to zoom.</p>
+      <div class="row-actions" id="graph-tools">
+        <button class="ghost" id="graph-fit" type="button">Fit</button>
+        <button class="ghost" id="graph-in" type="button">Zoom in</button>
+        <button class="ghost" id="graph-out" type="button">Zoom out</button>
+        <button class="ghost" id="graph-collapse" type="button">Collapse a level</button>
+        <button class="ghost" id="graph-expand" type="button">Expand a level</button>
+        <span class="muted" id="graph-level" role="status"></span>
+      </div>
+      <div class="graph-scroll" id="graph-scroll" tabindex="0" role="application" aria-labelledby="graph-help">
+        <svg class="graph" id="graph" viewBox="0 0 800 280" role="img" aria-label="Dependency graph"><text x="24" y="40" fill="#c5d8ea" font-size="13">No links yet. Load the demo project to see the graph.</text></svg>
+      </div>
     </div>
     <div class="card wrap"><table><thead><tr><th>ID</th><th>Link finding</th></tr></thead><tbody id="trace-rows"></tbody></table></div>
   </section>
@@ -277,6 +294,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let PROFILES = [], CONFIG = null, SELECTED = "", STATE = null, ROWS = [];
 let PROJECT = null, saveTimer = null, booting = true, editGen = 0;
+let graphZoom = 1, graphMaxRank = null, graphLayout = null;
 
 const CLOSURE = (status, evidence) => {
   const ev = String(evidence || "").trim();
@@ -485,6 +503,7 @@ $("load-demo").onclick = async () => {
 };
 function adopt(j, persist) {
   STATE = j;
+  graphZoom = 1; graphMaxRank = null; graphLayout = null;
   ROWS = j.requirements.map(r => ({...r}));
   renderEditor(); renderAnalyze(); renderTrace(); renderVerify(); renderInsight();
   ["xlsx", "reqif", "xray", "junit"].forEach(id => $(id).disabled = false);
@@ -505,50 +524,67 @@ function renderAnalyze() {
 function renderTrace() {
   if (!STATE) return;
   const g = STATE.trace.graph;
-  const nodes = g.nodes.slice(0, 60);
-  const parentOf = {};
-  (g.edges || []).filter(e => e.kind === "parent").forEach(e => { parentOf[e.to] = e.from; });
-  const depth = {};
-  const depthOf = (id, seen) => {
-    if (depth[id] != null) return depth[id];
-    if (!parentOf[id] || seen.has(id)) return depth[id] = 0;
-    seen.add(id);
-    return depth[id] = depthOf(parentOf[id], seen) + 1;
-  };
-  nodes.forEach(n => depthOf(n.id, new Set()));
-  const children = {};
-  nodes.forEach(n => { const p = parentOf[n.id]; if (p) (children[p] = children[p] || []).push(n.id); });
-  const pos = {};
-  let cursor = 28;
-  const place = (id, depth, seen) => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    const kids = children[id] || [];
-    if (!kids.length) { pos[id] = { x: 16 + depth * 210, y: cursor }; cursor += 26; return; }
-    kids.forEach(k => place(k, depth + 1, seen));
-    const ys = kids.map(k => pos[k].y).filter(y => y != null);
-    pos[id] = { x: 16 + depth * 210, y: ys.length ? (ys[0] + ys[ys.length - 1]) / 2 : cursor };
-    if (!ys.length) cursor += 26;
-  };
-  nodes.filter(n => !parentOf[n.id] || !nodes.some(o => o.id === parentOf[n.id])).forEach(n => place(n.id, depth[n.id] || 0, new Set()));
-  nodes.forEach(n => { if (!pos[n.id]) { pos[n.id] = { x: 16, y: cursor }; cursor += 26; } });
-  const maxY = Math.max(80, cursor);
-  $("graph").setAttribute("viewBox", `0 0 900 ${maxY + 20}`);
-  const lines = (g.edges || []).filter(e => e.kind === "parent" && pos[e.from] && pos[e.to]).map(e => {
-    const a = pos[e.from], b = pos[e.to];
-    const mid = a.x + 150;
-    return `<path d="M ${a.x + 118} ${a.y} H ${mid} V ${b.y} H ${b.x}" fill="none" stroke="#7ecbff" stroke-width="1.2" opacity="0.8"/>`;
+  const layout = graphLayout || g.layout;
+  if (!layout) {
+    $("graph").innerHTML = `<text x="20" y="40" fill="#c5d8ea" font-size="13">No links yet. Set a parent or a dependency in Spec.</text>`;
+    $("graph-level").textContent = "";
+    return;
+  }
+  const shown = layout.shown_rank || 0;
+  const full = layout.max_rank || 0;
+  $("graph-level").textContent = full ? `Showing levels 0–${shown} of ${full}.` : "One level.";
+  $("graph-collapse").disabled = shown <= 0;
+  $("graph-expand").disabled = graphMaxRank == null || shown >= full;
+  const w = layout.width || 800, h = layout.height || 200;
+  const svg = $("graph");
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  applyGraphZoom(w, h);
+  const paths = (layout.edges || []).map(e => {
+    const pts = (e.points || []).map(p => p.join(" ")).join(" L ");
+    if (!pts) return "";
+    const dep = e.kind === "depends";
+    const stroke = dep ? "#ffd27a" : "#7ecbff";
+    const dash = dep ? ' stroke-dasharray="4 3"' : "";
+    return `<path d="M ${pts}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} opacity="0.85"/>`;
   }).join("");
-  const depends = (g.edges || []).filter(e => e.kind === "depends" && pos[e.from] && pos[e.to]).slice(0, 12).map(e => {
-    const a = pos[e.from], b = pos[e.to];
-    return `<path d="M ${a.x + 118} ${a.y + 4} C ${(a.x + b.x) / 2} ${a.y + 4}, ${(a.x + b.x) / 2} ${b.y}, ${b.x} ${b.y}" fill="none" stroke="#ffd27a" stroke-dasharray="4 3" stroke-width="1.1" opacity="0.7"/>`;
-  }).join("");
-  const dots = nodes.map(n => `<g><circle cx="${pos[n.id].x}" cy="${pos[n.id].y}" r="3.5" fill="#e8f3fc"/><rect x="${pos[n.id].x + 8}" y="${pos[n.id].y - 9}" width="108" height="16" rx="3" fill="#0c1c33"/><text x="${pos[n.id].x + 12}" y="${pos[n.id].y + 3}" fill="#d5e6f5" font-size="11">${esc(n.id)}</text></g>`).join("");
-  $("graph").innerHTML = (lines + depends + dots) || `<text x="20" y="40" fill="#c5d8ea" font-size="13">No links yet. Set a parent or a dependency in Spec.</text>`;
+  const nodes = (layout.nodes || []).map(n => `<g><title>${esc(n.id)}</title><rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="4" fill="#0c1c33" stroke="rgba(126,203,255,0.35)"/>
+    <text x="${n.x + 8}" y="${n.y + 15}" fill="#d5e6f5" font-size="12">${esc(n.id)}</text></g>`).join("");
+  svg.innerHTML = (paths + nodes) || `<text x="20" y="40" fill="#c5d8ea" font-size="13">No links yet. Set a parent or a dependency in Spec.</text>`;
   const by = {};
   (STATE.trace.findings || []).forEach(f => { (by[f.req_id] = by[f.req_id] || []).push(f); });
   const ranked = [...STATE.requirements].sort((a, b) => ((by[b.id] || []).length - (by[a.id] || []).length));
   $("trace-rows").innerHTML = ranked.map(r => `<tr><td>${esc(r.id)}</td><td>${(by[r.id] || []).map(f => `<div><span class="pill ${esc(f.severity)}">${esc(f.rule_id)}</span> ${esc(f.message)}</div>`).join("") || '<span class="muted">No link findings.</span>'}</td></tr>`).join("");
+}
+function applyGraphZoom(w, h) {
+  const svg = $("graph");
+  if (!w) { w = svg.viewBox.baseVal.width || 800; h = svg.viewBox.baseVal.height || 200; }
+  svg.style.width = Math.round(w * graphZoom) + "px";
+  svg.style.height = Math.round(h * graphZoom) + "px";
+}
+function fitGraph() {
+  const svg = $("graph");
+  const sc = $("graph-scroll");
+  const w = svg.viewBox.baseVal && svg.viewBox.baseVal.width;
+  const h = svg.viewBox.baseVal && svg.viewBox.baseVal.height;
+  if (!w || !h) return;
+  const zx = (sc.clientWidth - 8) / w;
+  const zy = (sc.clientHeight - 8) / h;
+  graphZoom = Math.max(0.2, Math.min(2.5, Math.min(zx, zy)));
+  applyGraphZoom(w, h);
+  sc.scrollLeft = 0; sc.scrollTop = 0;
+}
+async function setGraphRank(rank) {
+  if (!STATE || !STATE.trace) return;
+  const g = STATE.trace.graph;
+  const full = (g.layout && g.layout.max_rank) || 0;
+  if (rank == null || rank >= full) { graphMaxRank = null; graphLayout = null; renderTrace(); return; }
+  graphMaxRank = Math.max(0, rank);
+  const r = await fetch("/api/trace/layout", { method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ nodes: g.nodes, edges: g.edges, max_rank: graphMaxRank }) });
+  const j = await r.json();
+  if (!r.ok) { showError(j.detail || "Could not lay out that level."); return; }
+  graphLayout = j;
+  renderTrace();
 }
 function renderVerify() {
   const p = (STATE && STATE.profile) || profile();
@@ -752,6 +788,44 @@ $("llm").onclick = async () => {
   adopt(j);
 };
 $("foot").textContent = "Standards are cited by number and title only. Jira, Xray, DOORS, DOORS Next, and Polarion are names of their owners; this tool is not affiliated with or endorsed by them.";
+$("graph-fit").onclick = () => fitGraph();
+$("graph-in").onclick = () => { graphZoom = Math.min(2.5, +(graphZoom * 1.2).toFixed(3)); applyGraphZoom(); };
+$("graph-out").onclick = () => { graphZoom = Math.max(0.2, +(graphZoom / 1.2).toFixed(3)); applyGraphZoom(); };
+$("graph-collapse").onclick = () => {
+  const layout = graphLayout || (STATE && STATE.trace && STATE.trace.graph.layout);
+  if (!layout) return;
+  const current = graphMaxRank == null ? layout.max_rank : graphMaxRank;
+  setGraphRank(current - 1);
+};
+$("graph-expand").onclick = () => { if (graphMaxRank != null) setGraphRank(graphMaxRank + 1); };
+const graphScroll = $("graph-scroll");
+let graphDrag = null;
+graphScroll.onpointerdown = (ev) => {
+  if (ev.button !== 0) return;
+  graphDrag = { x: ev.clientX, y: ev.clientY, left: graphScroll.scrollLeft, top: graphScroll.scrollTop };
+  graphScroll.setPointerCapture(ev.pointerId);
+};
+graphScroll.onpointermove = (ev) => {
+  if (!graphDrag) return;
+  graphScroll.scrollLeft = graphDrag.left - (ev.clientX - graphDrag.x);
+  graphScroll.scrollTop = graphDrag.top - (ev.clientY - graphDrag.y);
+};
+graphScroll.onpointerup = () => { graphDrag = null; };
+graphScroll.onpointercancel = () => { graphDrag = null; };
+graphScroll.onkeydown = (ev) => {
+  const step = 48;
+  if (ev.key === "ArrowLeft") graphScroll.scrollLeft -= step;
+  else if (ev.key === "ArrowRight") graphScroll.scrollLeft += step;
+  else if (ev.key === "ArrowUp") graphScroll.scrollTop -= step;
+  else if (ev.key === "ArrowDown") graphScroll.scrollTop += step;
+  else if (ev.key === "+" || ev.key === "=") $("graph-in").click();
+  else if (ev.key === "-" || ev.key === "_") $("graph-out").click();
+  else if (ev.key === "0" || ev.key === "Home") fitGraph();
+  else if (ev.key === "PageUp") $("graph-collapse").click();
+  else if (ev.key === "PageDown") $("graph-expand").click();
+  else return;
+  ev.preventDefault();
+};
 boot();
 </script>
 </body>

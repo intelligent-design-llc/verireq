@@ -22,7 +22,8 @@ from .brand import IMAGE_NAME, PRODUCT_NAME, public_brand
 from .core import analyse, requirements_from_mappings
 from .export import to_xlsx
 from .extract import ExtractionError, extract, requirement_from_mapping, requirements_from_text
-from .limits import MAX_JIRA_BATCH, MAX_REQUIREMENTS, MAX_UPLOAD_BYTES
+from .layout import layered_layout
+from .limits import MAX_ID_CHARS, MAX_JIRA_BATCH, MAX_REQUIREMENTS, MAX_UPLOAD_BYTES
 from .jira_connector import JiraError, config as jira_config, pull_statuses, push_requirements, test_connection
 from .library import suggest
 from .models import Requirement
@@ -149,6 +150,46 @@ async def projects_rename(project_id: str, request: Request):
 @app.delete("/api/projects/{project_id}")
 def projects_delete(project_id: str):
     return _store_call(delete_project, project_id)
+
+
+@app.post("/api/trace/layout")
+async def trace_layout(request: Request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Layout request must be an object.")
+    nodes = body.get("nodes") or []
+    edges = body.get("edges") or []
+    if not isinstance(nodes, list) or not isinstance(edges, list):
+        raise HTTPException(400, "Nodes and edges must be lists.")
+    if len(nodes) > MAX_REQUIREMENTS or len(edges) > MAX_REQUIREMENTS * 4:
+        raise HTTPException(413, "That graph is too large to lay out.")
+    ids = []
+    for node in nodes:
+        if isinstance(node, dict):
+            ids.append(str(node.get("id") or "")[:MAX_ID_CHARS])
+        else:
+            ids.append(str(node)[:MAX_ID_CHARS])
+    clean = []
+    for edge in edges:
+        if not isinstance(edge, dict):
+            continue
+        kind = edge.get("kind") if edge.get("kind") in {"parent", "depends"} else "depends"
+        clean.append({
+            "from": str(edge.get("from") or "")[:MAX_ID_CHARS],
+            "to": str(edge.get("to") or "")[:MAX_ID_CHARS],
+            "kind": kind,
+        })
+    max_rank = body.get("max_rank", None)
+    if max_rank is not None:
+        if isinstance(max_rank, bool) or (isinstance(max_rank, float) and not max_rank.is_integer()):
+            raise HTTPException(400, "max_rank must be a whole number.")
+        try:
+            max_rank = int(max_rank)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(400, "max_rank must be a whole number.") from exc
+        if max_rank < 0 or max_rank > MAX_REQUIREMENTS:
+            raise HTTPException(400, "max_rank is out of range.")
+    return layered_layout(ids, clean, max_rank=max_rank)
 
 
 def _store_call(fn, *args):

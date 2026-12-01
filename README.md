@@ -93,7 +93,7 @@ Open http://127.0.0.1:8000 and choose **Load demo project**. That loads DemoSat,
 
 ![Analyze, with profile-aware findings](docs/analyze.png)
 
-![Trace, with the parent tree](docs/trace.png)
+![Trace, with the layered dependency graph](docs/trace.png)
 
 ![Insight, with hotspots and two-reviewer priorities](docs/insight.png)
 
