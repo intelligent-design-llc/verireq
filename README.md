@@ -181,7 +181,7 @@ samples/        synthetic requirement sets
 ## Limitations
 
 - Heuristic and English-only. Expect false positives and missed contradictions.
-- PDFs need a text layer. ReqIF covers the interchange subset this tool writes and reads, not every vendor extension.
+- PDFs need a text layer. ReqIF reads and writes string, XHTML, enumeration, integer, real, boolean, and date attributes, plus reviewer ballots. It does not cover every vendor extension. Markup is kept only for a small set of text tags; script is dropped.
 - Jira prefers the issue type `Requirement`, then Story, then Task, unless `JIRA_ISSUE_TYPE` names a type the project actually has. Status pull maps common Jira status names; it is not a workflow sync. See [docs/jira-setup.md](docs/jira-setup.md).
 - Xray `requirementKeys` in the export are requirement ids from this tool until you link them to Jira issue keys.
 - No accounts. Projects you save are stored in local SQLite (`VERIREQ_DATA_DIR`, or `.verireq` by default). The browser also holds the working set until you save.
