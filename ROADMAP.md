@@ -23,6 +23,8 @@ These are not in the current build. The names belong to their owners. VeriReq is
 - **IBM DOORS and DOORS Next.** A direct connector, separate from the ReqIF file exchange that ships today. DOORS Next would use OSLC Requirements Management. Classic DOORS would use a DXL or ReqIF path, because that client does not speak OSLC the same way.
 - **MBSE links.** Dassault Cameo and MagicDraw would be reached through SysML v1 today and the SysML v2 API where a model exposes it. Eclipse Capella would be reached through its requirements viewpoint or a ReqIF bridge. A generic SysML v2 API client would cover other tools that implement that API.
 
+The order, the auth, and what a test instance needs are in [docs/connectors-plan.md](docs/connectors-plan.md). That note is a plan, not a connector.
+
 ## v0.3: compliance matrix
 
 - Draft a compliance matrix (C / PC / NC / N/A plus justification) against a chosen standard
