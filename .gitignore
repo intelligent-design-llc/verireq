@@ -10,6 +10,9 @@ htmlcov/
 build/
 dist/
 
+# Local project database
+.verireq/
+
 # Secrets / local config
 .env
 .env.*

@@ -12,6 +12,7 @@ The running name is [`verireq/brand.py`](verireq/brand.py). Repository: [github.
 - Optional Jira REST connector, off unless configured
 - Xray JSON and JUnit file exchange, with no Xray account
 - Local rule engine that runs with the model pass and Jira connector both off
+- Saved projects in local SQLite (`VERIREQ_DATA_DIR`), with autosave. The file stays on the machine you start.
 
 ## Planned integrations
 
@@ -31,7 +32,6 @@ These are not in the current build. The names belong to their owners. VeriReq is
 
 - Richer ReqIF (enumerations, more attribute types, round-trip of reviewer ballots)
 - Traceability diff between revisions
-- Optional persistence with an explicit delete
 
 ## Deployment and data control
 

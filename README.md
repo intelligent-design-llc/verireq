@@ -14,7 +14,7 @@ The product name, taglines, and module names live in [`verireq/brand.py`](verire
 
 ## Export control and data handling
 
-The checker runs fully on the machine you start. With the model pass left unconfigured and the Jira connector left unconfigured, requirement text is processed in memory and is not sent to a model provider or to Jira. That is the mode to use when the text is ITAR/EAR-controlled or otherwise export-controlled: nothing in the rule engine, the verification draft, the spreadsheet, the ReqIF file, or the Xray file calls out.
+The checker runs fully on the machine you start. With the model pass left unconfigured and the Jira connector left unconfigured, requirement text is not sent to a model provider or to Jira. Saved projects stay in a local SQLite file on that machine. That is the mode to use when the text is ITAR/EAR-controlled or otherwise export-controlled: nothing in the rule engine, the verification draft, the spreadsheet, the ReqIF file, the Xray file, or the project database calls out.
 
 Confirm both connectors are off before you load controlled data:
 
@@ -103,8 +103,10 @@ Other synthetic sets live in [`samples/`](samples/).
 
 ```bash
 docker build -t verireq .
-docker run --rm -p 127.0.0.1:8000:8000 verireq
+docker run --rm -p 127.0.0.1:8000:8000 -v verireq-data:/data verireq
 ```
+
+Saved projects are written to `VERIREQ_DATA_DIR` (inside the image that path is `/data`). The volume keeps them across container restarts. Outside Docker the default directory is `.verireq` in the working directory.
 
 The app has **no authentication**. Keep it bound to localhost, or put it behind an authenticating reverse proxy if you expose it on a network.
 
@@ -175,7 +177,7 @@ samples/        synthetic requirement sets
 - PDFs need a text layer. ReqIF covers the interchange subset this tool writes and reads, not every vendor extension.
 - Jira prefers the issue type `Requirement`, then Story, then Task, unless `JIRA_ISSUE_TYPE` names a type the project actually has. Status pull maps common Jira status names; it is not a workflow sync. See [docs/jira-setup.md](docs/jira-setup.md).
 - Xray `requirementKeys` in the export are requirement ids from this tool until you link them to Jira issue keys.
-- No accounts, no persistence on the server. The browser holds the working set.
+- No accounts. Projects you save are stored in local SQLite (`VERIREQ_DATA_DIR`, or `.verireq` by default). The browser also holds the working set until you save.
 - Profiles are not a certification of compliance to the named standard.
 
 ## Roadmap

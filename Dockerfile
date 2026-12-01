@@ -3,7 +3,8 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOST=0.0.0.0 \
-    PORT=8000
+    PORT=8000 \
+    VERIREQ_DATA_DIR=/data
 
 WORKDIR /app
 COPY requirements.txt .
@@ -19,8 +20,12 @@ COPY --chown=10001:10001 library ./library
 COPY --chown=10001:10001 LICENSE NOTICE ./
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app \
+    && mkdir -p /data \
+    && chown 10001:10001 /data \
+    && chmod 700 /data \
     && find /app -type d -exec chmod 755 {} \; \
     && find /app -type f -exec chmod 644 {} \;
+VOLUME ["/data"]
 USER app
 
 EXPOSE 8000
