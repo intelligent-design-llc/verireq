@@ -9,6 +9,7 @@ from . import __version__
 from .brand import PRODUCT_NAME, public_brand
 from .closure import closure_state, summarize
 from .consistency import consistency_findings
+from .semantic import embed as embed_texts
 from .insight import build_insight
 from .models import Requirement, SEVERITY_ORDER
 from .profiles import resolve_profile
@@ -30,7 +31,8 @@ DISCLAIMER = (
 def analyse(reqs: List[Requirement], source_name: str = "pasted text", profile=None) -> dict:
     profile = resolve_profile(profile)
     findings = check_all(reqs, profile)
-    findings.extend(consistency_findings(reqs))
+    vectors = embed_texts([r.text for r in reqs])
+    findings.extend(consistency_findings(reqs, vectors))
     traces = trace_findings(reqs)
     verifs = {v.req_id: v for v in draft_all(reqs, profile)}
     by_req = {}
@@ -79,6 +81,7 @@ def analyse(reqs: List[Requirement], source_name: str = "pasted text", profile=N
         "trace": {"findings": [f.to_dict() for f in traces], "graph": graph},
         "insight": build_insight(rows, traces),
         "llm_used": any(r.llm for r in reqs),
+        "embeddings": "local" if vectors else "off",
     }
 
 

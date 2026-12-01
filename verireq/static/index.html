@@ -224,6 +224,7 @@
       <div class="row-actions">
         <button class="ghost" id="llm" type="button" disabled>Model rewrite (off)</button>
         <span class="muted" id="profile-used"></span>
+        <span class="muted" id="embed-note"></span>
       </div>
     </div>
     <div class="card wrap"><table><thead><tr><th>ID</th><th>Findings</th></tr></thead><tbody id="findings"><tr><td colspan="2">No project loaded. Load the demo project, or import a file in Spec.</td></tr></tbody></table></div>
@@ -320,6 +321,9 @@ async function boot() {
   $("jira-test").disabled = !cfg.jira.enabled;
   $("llm").disabled = !cfg.llm.enabled;
   $("llm").textContent = cfg.llm.enabled ? "Model rewrite" : "Model rewrite (off)";
+  $("embed-note").textContent = cfg.embeddings && cfg.embeddings.enabled
+    ? "Semantic comparison is on. It uses a local model and does not send the text out."
+    : "Semantic comparison is off. Near-duplicates use shared wording.";
   renderProfiles(); renderTabs(); renderStrip(); renderVerify();
   try {
     await refreshProjects();

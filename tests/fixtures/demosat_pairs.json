@@ -1,0 +1,15 @@
+{
+  "source": "DemoSat",
+  "notes": "Labelled pairs for the wording checks. duplicate and contradiction are positives. none must stay quiet. Exact copies are left to DOC-02 and are not listed here.",
+  "pairs": [
+    {"left": "DS-EPS-010", "right": "DS-EPS-020", "label": "duplicate"},
+    {"left": "DS-MIS-050", "right": "DS-MIS-060", "label": "contradiction"},
+    {"left": "DS-MIS-010", "right": "DS-EPS-010", "label": "none"},
+    {"left": "DS-COM-010", "right": "DS-PLD-010", "label": "none"},
+    {"left": "DS-SW-010", "right": "DS-OPS-050", "label": "none"},
+    {"left": "DS-ADC-010", "right": "DS-STR-020", "label": "none"},
+    {"left": "DS-THR-010", "right": "DS-NOTE-010", "label": "none"},
+    {"left": "DS-OPS-020", "right": "DS-STR-030", "label": "none"},
+    {"left": "DS-MIS-020", "right": "DS-PLD-020", "label": "none"}
+  ]
+}

@@ -16,3 +16,24 @@ Project site: https://copilot.intelligent-design.us
 Source: https://github.com/intelligent-design-llc/verireq
 
 The sample requirements in samples/ and library/ are synthetic.
+
+Optional embeddings
+-------------------
+Near-duplicate comparison can use the sentence-transformers model
+all-MiniLM-L6-v2 (about 100 MB). It is not installed by default and it does
+not run unless VERIREQ_EMBEDDINGS is set.
+
+- The sentence-transformers library, version pinned in pyproject.toml, is
+  Apache License 2.0: https://github.com/huggingface/sentence-transformers
+- The model card for sentence-transformers/all-MiniLM-L6-v2 declares
+  Apache-2.0: https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+- That model was trained on a mix that includes MS MARCO. MS MARCO's own
+  terms are limited to non-commercial research. The model card still names
+  Apache-2.0. This project records both facts and does not decide whether
+  the data terms carry into the weights.
+- PyTorch, pulled in only by that optional extra, is BSD-3-Clause.
+
+The default install and the default Docker image do not contain the weights.
+Build them in with --build-arg VERIREQ_EMBEDDINGS=1, or set
+VERIREQ_EMBEDDINGS_DOWNLOAD=1 to fetch them on first use. After that the
+model runs from local files.
