@@ -32,7 +32,7 @@ Xray and ReqIF interchange are files you download or upload. They do not contact
 | Spec | Author, edit, and import requirements. CSV, Excel, DOCX, PDF (text layer), and ReqIF. Reuse suggestions come from the local library in [`library/examples.csv`](library/examples.csv). |
 | Analyze | Shared quality rules plus near-duplicate and contradiction checks. The rule wording follows the selected profile. A model rewrite is optional and off by default. |
 | Trace | Parent and dependency links, a trace matrix, orphan and broken-link findings, and a dependency graph. |
-| Verify | The primary module. Profile methods, evidence, status, and closure. A requirement closes only when status is Passed or Waived and an evidence reference is recorded. Workbook, ReqIF, and Xray files export from here. |
+| Verify | The primary module. Profile methods, a verification procedure (steps, level, environment, evidence entries), status, and closure. A requirement closes only when status is Passed or Waived and an evidence reference is recorded. Blocked is its own state and needs a reason. Workbook, ReqIF, and Xray files export from here. |
 | Insight | Quality and closure metrics, prefix hotspots, and two-reviewer priority with a disagreement flag for a named review such as SRR or PDR. |
 
 ## Standards profiles
@@ -49,7 +49,37 @@ Profiles are YAML under [`profiles/`](profiles/). The shared checks stay in code
 
 References in each file are a document number and title only. Rule text is original. No standard text is included. NASA handbook material is public domain and is still paraphrased.
 
-`POST /api/analyze` accepts a form field or JSON field `profile` (omit it for `nasa`). The JSON result, the web UI, and the workbook name the profile that was used.
+`POST /api/analyze` accepts a form field or JSON field `profile` (omit it for `nasa`). The JSON result, the web UI, and the workbook name the profile that was used. Fields on a requirement that the checker does not own, including its procedure, are returned unchanged.
+
+### Verification procedures
+
+Each requirement can carry a procedure:
+
+- `procedure_id`, `verification_level`, `environment`, `prerequisites`, `pass_criteria`, `blocked_reason`
+- `steps`: `{number, action, expected_result, actual_result, status, note}`. Step status is Not run, Pass, Fail, Blocked, or N/A.
+- `evidence_entries`: `{evidence_id, description, link, date}`. `link` may be a URL or a file path. The existing `evidence` string, capped at 500 characters, still decides closure together with Passed or Waived.
+
+A suggested evidence id looks like `EV-<procedure>-<requirement>-<YYYYMMDD>`.
+
+`POST /api/procedures/import` merges a set onto requirement rows, or onto a saved project when `project_id` is set:
+
+```json
+{
+  "requirements": [{"id": "SYS-010", "text": "The bus shall provide 28 V."}],
+  "procedures": [{
+    "procedure_id": "VP-04",
+    "applies_to": ["SYS-010"],
+    "verification_level": "System",
+    "environment": "Bench",
+    "prerequisites": "The supply is connected.",
+    "pass_criteria": "Every step is Pass or N/A.",
+    "steps": [{"number": 1, "action": "Measure the bus.", "expected_result": "28 V within 0.5 V.", "actual_result": "", "status": "Not run", "note": ""}],
+    "evidence_entries": [{"evidence_id": "EV-VP-04-SYS-010-20261204", "description": "Bus log", "link": "", "date": "2026-12-04"}]
+  }]
+}
+```
+
+Profiles include a `procedure_templates` map keyed by method name. In Verify, **Use profile template** copies that starter onto the selected requirement.
 
 ## Integrations
 
@@ -88,6 +118,8 @@ python3 -m venv .venv
 Open http://127.0.0.1:8000 and choose **Load demo project**. That loads DemoSat, a fictional small-satellite set stored in the app, and opens Verify. A click-by-click script is in [DEMO.md](DEMO.md). No model endpoint and no Jira configuration are required.
 
 ![Verify, with the DemoSat closure ring and TAID methods](docs/verify.png)
+
+![Verify procedure panel for the fictional DemoSat power-bus procedure](docs/verify-procedure.png)
 
 ![Spec, with the imported DemoSat requirements](docs/spec.png)
 

@@ -49,6 +49,55 @@ verification:
   note: >
     Draft only. Methods are Test, Analysis, Inspection, and Demonstration.
     The engineer assigns the method, the level, and the review.
+procedure_templates:
+  Test:
+    verification_level: System
+    environment: Bench or facility named in the procedure.
+    prerequisites: The item is identified, the configuration is recorded, and the measuring equipment is in calibration.
+    pass_criteria: Every step is Pass or N/A, and an evidence id is recorded.
+    steps:
+      - action: Record the item identity and the configuration under test.
+        expected_result: The identity matches the requirement.
+      - action: Apply the stimulus the requirement names and record the measurement.
+        expected_result: The measured result meets the stated bound.
+      - action: Write the evidence id on the requirement.
+        expected_result: The evidence id is stored with the requirement.
+  Analysis:
+    verification_level: System
+    environment: Analysis record, model, or calculation sheet.
+    prerequisites: The models, assumptions, and input data are identified.
+    pass_criteria: The analysis shows the requirement is met, and the record id is stored as evidence.
+    steps:
+      - action: State the assumption set and the input data.
+        expected_result: The inputs are traceable to a record.
+      - action: Run the analysis the requirement calls for.
+        expected_result: The result meets the stated bound.
+      - action: File the analysis record.
+        expected_result: The evidence id points at that record.
+  Inspection:
+    verification_level: System
+    environment: The item, the drawing, or the record being inspected.
+    prerequisites: The item or record is available and the acceptance notes are in hand.
+    pass_criteria: The inspection finds the required feature, and the evidence id is recorded.
+    steps:
+      - action: Identify the feature the requirement names.
+        expected_result: The feature is the one the requirement describes.
+      - action: Compare the feature with the acceptance notes.
+        expected_result: The feature matches.
+      - action: Record the evidence id.
+        expected_result: The evidence id is stored with the requirement.
+  Demonstration:
+    verification_level: System
+    environment: The item and the operator procedure.
+    prerequisites: The item is in the configuration the demonstration uses, and the operator has the procedure.
+    pass_criteria: The demonstration shows the required behaviour, and the evidence id is recorded.
+    steps:
+      - action: Put the item in the configuration the demonstration uses.
+        expected_result: The configuration matches the procedure.
+      - action: Perform the action the requirement names.
+        expected_result: The required behaviour is observed.
+      - action: Record the evidence id.
+        expected_result: The evidence id is stored with the requirement.
 milestones:
   - id: MCR
     name: Mission Concept Review

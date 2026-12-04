@@ -231,6 +231,46 @@ def to_xlsx(result: dict) -> bytes:
         rc.append([c["rule_id"], c["name"], c.get("doc") or ""])
     _finish(rc)
 
+    proc = _sheet(
+        wb, "Procedures",
+        ["Req ID", "Procedure ID", "Verification level", "Environment", "Prerequisites", "Pass criteria",
+         "Blocked reason", "Step number", "Action", "Expected result", "Actual result", "Step status", "Note",
+         "Evidence ID", "Evidence description", "Evidence link", "Evidence date"],
+        [16, 16, 18, 28, 36, 36, 24, 12, 40, 36, 28, 14, 24, 28, 36, 28, 14],
+    )
+    for r in result.get("requirements") or []:
+        steps = r.get("steps") or []
+        entries = r.get("evidence_entries") or []
+        if not any([
+            r.get("procedure_id"), r.get("verification_level"), r.get("environment"),
+            r.get("prerequisites"), r.get("pass_criteria"), r.get("blocked_reason"), steps, entries,
+        ]):
+            continue
+        width = max(len(steps), len(entries), 1)
+        for index in range(width):
+            step = steps[index] if index < len(steps) else {}
+            entry = entries[index] if index < len(entries) else {}
+            proc.append([
+                r.get("id"),
+                r.get("procedure_id") or "",
+                r.get("verification_level") or "",
+                r.get("environment") or "",
+                r.get("prerequisites") or "",
+                r.get("pass_criteria") or "",
+                r.get("blocked_reason") or "",
+                step.get("number", ""),
+                step.get("action", ""),
+                step.get("expected_result", ""),
+                step.get("actual_result", ""),
+                step.get("status", ""),
+                step.get("note", ""),
+                entry.get("evidence_id", ""),
+                entry.get("description", ""),
+                entry.get("link", ""),
+                entry.get("date", ""),
+            ])
+    _finish(proc)
+
     # text_by_id kept for callers that expect the findings sheet to be self-contained
     _ = text_by_id
     for ws in wb.worksheets:

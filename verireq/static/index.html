@@ -115,7 +115,8 @@
     background: conic-gradient(var(--ok) calc(var(--p) * 1%), rgba(255,255,255,0.08) 0);
     margin: 0 auto;
   }
-  .ring span { width: 112px; height: 112px; border-radius: 50%; background: #071422; display: grid; place-items: center; text-align: center; font-weight: 750; }
+  .ring span { width: 112px; height: 112px; border-radius: 50%; background: #071422; display: grid; place-items: center; text-align: center; font-weight: 750; font-size: 13px; line-height: 1.15; }
+  #ring-label .muted { display: block; font-size: 10px; font-weight: 650; }
   .methods { display: flex; flex-wrap: wrap; gap: 8px; }
   .method {
     min-width: 140px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(8, 20, 38, 0.4);
@@ -127,6 +128,13 @@
   .Low, .Open { background: rgba(140, 190, 255, 0.15); color: var(--accent-2); }
   .Closed { background: rgba(120, 220, 170, 0.16); color: var(--ok); }
   .Inprogress { background: rgba(140, 190, 255, 0.15); color: var(--accent-2); }
+  .Blocked { background: rgba(186, 156, 255, 0.22); color: #eadcff; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .filters button[aria-pressed="true"] { border-color: var(--line-strong); background: rgba(58, 167, 255, 0.16); }
+  tr.selected td { background: rgba(58, 167, 255, 0.08); }
+  .step { border-top: 1px solid rgba(120, 186, 255, 0.16); padding: 12px 0; }
+  .step-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .step-actions button[aria-pressed="true"] { background: rgba(58, 167, 255, 0.22); color: var(--ink); }
   .sugg { margin-top: 6px; font-size: 12px; color: var(--muted); }
   .sugg button { margin: 2px 4px 0 0; }
   .graph-scroll {
@@ -273,6 +281,17 @@
       <p class="muted" id="integration-note"></p>
       <p class="muted" id="integration-planned"></p>
     </div>
+    <div class="card" id="procedure-card">
+      <div class="row-actions" style="margin-top:0">
+        <label for="proc-filter">Procedure</label>
+        <select id="proc-filter" aria-label="Filter by procedure"></select>
+        <span id="proc-progress" class="muted" role="status"></span>
+        <button class="ghost" id="proc-template" type="button">Use profile template</button>
+        <label class="ghost" style="display:inline-block">Import procedures<input id="proc-in" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="filters" id="closure-filters" role="group" aria-label="Filter by closure"></div>
+      <div id="procedure-panel"><p class="muted">Select a requirement in the table to run its procedure.</p></div>
+    </div>
     <div class="card wrap">
       <table>
         <thead><tr><th>ID</th><th>Requirement</th><th>Method</th><th>Status</th><th>Evidence</th><th>Closure</th></tr></thead>
@@ -296,9 +315,11 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 let PROFILES = [], CONFIG = null, SELECTED = "", STATE = null, ROWS = [];
 let PROJECT = null, saveTimer = null, booting = true, editGen = 0;
 let graphZoom = 1, graphMaxRank = null, graphLayout = null;
+let selectedReqId = "", closureFilter = "All", procedureFilter = "";
 
 const CLOSURE = (status, evidence) => {
   const ev = String(evidence || "").trim();
+  if (status === "Blocked") return "Blocked";
   if (status === "Failed") return "Failed";
   if ((status === "Passed" || status === "Waived") && ev) return "Closed";
   if (status === "Passed" || status === "Waived") return "Evidence missing";
@@ -506,9 +527,14 @@ $("load-demo").onclick = async () => {
   $("status").textContent = "DemoSat loaded. " + j.summary.requirements + " requirements, profile " + j.profile.name + ". Save as to keep a copy on this machine.";
 };
 function adopt(j, persist) {
+  const previous = Object.fromEntries((ROWS || []).map(r => [r.id, r]));
   STATE = j;
   graphZoom = 1; graphMaxRank = null; graphLayout = null;
-  ROWS = j.requirements.map(r => ({...r}));
+  ROWS = j.requirements.map(r => ({...(previous[r.id] || {}), ...r}));
+  if (!ROWS.some(r => r.id === selectedReqId)) {
+    const withProc = ROWS.find(r => r.procedure_id);
+    selectedReqId = (withProc || ROWS[0] || {}).id || "";
+  }
   renderEditor(); renderAnalyze(); renderTrace(); renderVerify(); renderInsight();
   ["xlsx", "reqif", "xray", "junit"].forEach(id => $(id).disabled = false);
   $("jira-push").disabled = !CONFIG.jira.enabled;
@@ -590,30 +616,44 @@ async function setGraphRank(rank) {
   graphLayout = j;
   renderTrace();
 }
+const STEP_STATUSES = ["Not run", "Pass", "Fail", "Blocked", "N/A"];
+function visibleReqs() {
+  return (STATE ? STATE.requirements : []).filter(r => {
+    const state = r.closure || CLOSURE(r.verification_status, r.evidence);
+    if (closureFilter !== "All" && state !== closureFilter) return false;
+    if (procedureFilter && (r.procedure_id || "(none)") !== procedureFilter) return false;
+    return true;
+  });
+}
 function renderVerify() {
   const p = (STATE && STATE.profile) || profile();
   const reqs = STATE ? STATE.requirements : [];
   const closure = STATE ? STATE.summary.closure : { percent: 0, closed: 0, total: 0, by_state: {} };
   $("ring").style.setProperty("--p", closure.percent || 0);
-  $("ring-label").innerHTML = `${closure.percent || 0}%<br>closed`;
+  const blocked = (closure.by_state || {}).Blocked || 0;
+  $("ring-label").innerHTML = `${closure.percent || 0}%<br>closed<br><span class="muted">${blocked} blocked</span>`;
   const counts = {};
   (p.verification_methods || []).forEach(m => counts[m.name] = 0);
   reqs.forEach(r => { const name = r.method_override || (r.verification && r.verification.primary); if (counts[name] !== undefined) counts[name]++; });
   $("method-cards").innerHTML = (p.verification_methods || []).map(m => `<div class="method"><b>${esc(m.short)}</b>${esc(m.name)}<div class="muted">${counts[m.name] || 0} drafted</div></div>`).join("");
   const options = (p.verification_methods || []).map(m => `<option>${esc(m.name)}</option>`).join("");
-  const statuses = ["Not started", "Planned", "In progress", "Passed", "Failed", "Waived"];
-  $("verify-rows").innerHTML = reqs.map((r, i) => {
+  const statuses = ["Not started", "Planned", "In progress", "Passed", "Failed", "Waived", "Blocked"];
+  const shown = visibleReqs();
+  const indexOf = id => reqs.findIndex(r => r.id === id);
+  $("verify-rows").innerHTML = shown.map(r => {
+    const i = indexOf(r.id);
     const method = r.method_override || (r.verification && r.verification.primary) || "";
     const state = r.closure || CLOSURE(r.verification_status, r.evidence);
-    return `<tr><td>${esc(r.id)}</td><td>${esc(r.text)}</td>
+    return `<tr class="${r.id === selectedReqId ? "selected" : ""}" data-pick="${esc(r.id)}"><td>${esc(r.id)}${r.procedure_id ? `<div class="muted">${esc(r.procedure_id)}</div>` : ""}</td><td>${esc(r.text)}</td>
       <td><select aria-label="Method for ${esc(r.id)}" data-v="method" data-i="${i}">${options.replace(`<option>${esc(method)}</option>`, `<option selected>${esc(method)}</option>`)}</select>
         <div class="muted">${esc((r.verification && r.verification.rationale) || "")}</div></td>
       <td><select aria-label="Status for ${esc(r.id)}" data-v="status" data-i="${i}">${statuses.map(s => `<option ${s === r.verification_status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
       <td><input aria-label="Evidence for ${esc(r.id)}" data-v="evidence" data-i="${i}" value="${esc(r.evidence || "")}" placeholder="Report, procedure, or record id"></td>
       <td><span class="pill ${pillClass(state)}">${esc(state)}</span></td></tr>`;
-  }).join("") || `<tr><td colspan="6">No requirements yet. Import or author them in Spec, then check. The methods above follow the selected profile.</td></tr>`;
+  }).join("") || `<tr><td colspan="6">No requirements in this filter. Load a project, or choose All.</td></tr>`;
   $("verify-rows").querySelectorAll("select, input").forEach(el => el.onchange = () => {
     const row = ROWS[+el.dataset.i];
+    if (!row) return;
     if (el.dataset.v === "method") row.method_override = el.value;
     if (el.dataset.v === "status") row.verification_status = el.value;
     if (el.dataset.v === "evidence") row.evidence = el.value;
@@ -622,16 +662,170 @@ function renderVerify() {
     refreshClosure();
     scheduleSave();
   });
+  $("verify-rows").querySelectorAll("tr[data-pick]").forEach(tr => tr.onclick = (ev) => {
+    if (ev.target.closest("select, input, button, textarea")) return;
+    selectedReqId = tr.dataset.pick;
+    renderVerify();
+  });
+  renderProcedureChrome();
 }
 function refreshClosure() {
-  const counts = { Open: 0, "In progress": 0, "Evidence missing": 0, Failed: 0, Closed: 0 };
+  const counts = { Open: 0, "In progress": 0, "Evidence missing": 0, Failed: 0, Blocked: 0, Closed: 0 };
   ROWS.forEach(r => { counts[CLOSURE(r.verification_status, r.evidence)]++; });
   const total = ROWS.length || 0;
   const percent = total ? Math.round(1000 * counts.Closed / total) / 10 : 0;
   if (STATE) STATE.summary.closure = { percent, closed: counts.Closed, total, by_state: counts };
   $("ring").style.setProperty("--p", percent);
-  $("ring-label").innerHTML = `${percent}%<br>closed`;
+  const blocked = counts.Blocked || 0;
+  $("ring-label").innerHTML = `${percent}%<br>closed<br><span class="muted">${blocked} blocked</span>`;
   renderVerify();
+}
+function procedureGroups() {
+  const groups = {};
+  (STATE ? STATE.requirements : []).forEach(r => {
+    const id = r.procedure_id || "(none)";
+    const g = groups[id] || (groups[id] = { id, steps: 0, done: 0, reqs: 0 });
+    g.reqs++;
+    (r.steps || []).forEach(s => { g.steps++; if (s.status === "Pass" || s.status === "N/A") g.done++; });
+  });
+  return Object.values(groups);
+}
+function renderProcedureChrome() {
+  const groups = procedureGroups();
+  $("proc-filter").innerHTML = `<option value="">All procedures</option>` + groups.map(g =>
+    `<option value="${esc(g.id)}">${esc(g.id)} (${g.done}/${g.steps} steps)</option>`).join("");
+  $("proc-filter").value = procedureFilter;
+  $("proc-filter").onchange = () => { procedureFilter = $("proc-filter").value; renderVerify(); };
+  const current = groups.find(g => g.id === procedureFilter);
+  $("proc-progress").textContent = current ? `${current.id}: ${current.done} of ${current.steps} steps passed or N/A, across ${current.reqs} requirements.` : (groups.length ? "Showing every procedure." : "");
+  const states = ["All", "Open", "In progress", "Evidence missing", "Failed", "Blocked", "Closed"];
+  const by = (STATE && STATE.summary && STATE.summary.closure && STATE.summary.closure.by_state) || {};
+  $("closure-filters").innerHTML = states.map(s => {
+    const n = s === "All" ? (ROWS.length || 0) : (by[s] || 0);
+    return `<button type="button" class="ghost" aria-pressed="${closureFilter === s}" data-closure="${esc(s)}">${esc(s)} ${n}</button>`;
+  }).join("");
+  $("closure-filters").querySelectorAll("button").forEach(btn => btn.onclick = () => { closureFilter = btn.dataset.closure; renderVerify(); });
+  renderProcedurePanel();
+}
+function currentProcedureRow() {
+  return (ROWS || []).find(r => r.id === selectedReqId) || null;
+}
+function renderProcedurePanel() {
+  const row = currentProcedureRow();
+  const panel = $("procedure-panel");
+  if (!row) { panel.innerHTML = `<p class="muted">Select a requirement in the table to run its procedure.</p>`; return; }
+  const steps = row.steps || [];
+  const entries = row.evidence_entries || [];
+  const suggested = suggestedEvidenceId(row);
+  panel.innerHTML = `<h3 style="margin:12px 0 6px">${esc(row.id)}</h3>
+    <div class="grid-2">
+      <label>Procedure id<input id="pf-procedure" type="text" value="${esc(row.procedure_id || "")}" maxlength="80"></label>
+      <label>Verification level<input id="pf-level" type="text" value="${esc(row.verification_level || "")}" maxlength="80"></label>
+      <label>Environment<input id="pf-env" type="text" value="${esc(row.environment || "")}" maxlength="500"></label>
+      <label>Blocked reason<input id="pf-blocked" type="text" value="${esc(row.blocked_reason || "")}" maxlength="500" placeholder="For example, needs hardware"></label>
+    </div>
+    <label>Prerequisites<textarea id="pf-pre">${esc(row.prerequisites || "")}</textarea></label>
+    <label>Pass criteria<textarea id="pf-pass">${esc(row.pass_criteria || "")}</textarea></label>
+    <div class="row-actions"><button type="button" class="ghost" id="pf-add-step">Add step</button></div>
+    <div id="pf-steps">${steps.map((s, n) => `<div class="step">
+      <b>Step ${esc(s.number)}</b>
+      <label>Action<textarea data-step="${n}" data-key="action">${esc(s.action || "")}</textarea></label>
+      <label>Expected result<textarea data-step="${n}" data-key="expected_result">${esc(s.expected_result || "")}</textarea></label>
+      <label>Actual result<textarea data-step="${n}" data-key="actual_result">${esc(s.actual_result || "")}</textarea></label>
+      <div class="step-actions" role="group" aria-label="Step ${n + 1} status">${STEP_STATUSES.map(st => `<button type="button" class="ghost" data-step-status="${n}" data-status="${esc(st)}" aria-pressed="${s.status === st}">${esc(st)}</button>`).join("")}</div>
+      <label>Note<input data-step="${n}" data-key="note" type="text" value="${esc(s.note || "")}"></label>
+    </div>`).join("") || `<p class="muted">No steps yet. Add one, or use the profile template.</p>`}</div>
+    <h3 style="margin:8px 0">Evidence entries</h3>
+    <p class="muted">Suggested id ${esc(suggested)}. The short evidence field on the row still closes the requirement.</p>
+    <div class="row-actions"><button type="button" class="ghost" id="pf-add-ev">Add evidence</button><button type="button" class="ghost" id="pf-suggest">Use suggested id</button></div>
+    <div id="pf-ev">${entries.map((e, n) => `<div class="step grid-2">
+      <label>Evidence id<input data-ev="${n}" data-key="evidence_id" type="text" value="${esc(e.evidence_id || "")}"></label>
+      <label>Date<input data-ev="${n}" data-key="date" type="text" value="${esc(e.date || "")}" placeholder="YYYY-MM-DD"></label>
+      <label>Description<input data-ev="${n}" data-key="description" type="text" value="${esc(e.description || "")}"></label>
+      <label>Link or file path<input data-ev="${n}" data-key="link" type="text" value="${esc(e.link || "")}"></label>
+    </div>`).join("")}</div>`;
+  const bind = (id, key) => { const el = $(id); if (el) el.onchange = () => { row[key] = el.value; syncRow(row); scheduleSave(); if (key === "procedure_id" || key === "blocked_reason") renderProcedureChrome(); }; };
+  bind("pf-procedure", "procedure_id");
+  bind("pf-level", "verification_level");
+  bind("pf-env", "environment");
+  bind("pf-blocked", "blocked_reason");
+  bind("pf-pre", "prerequisites");
+  bind("pf-pass", "pass_criteria");
+  panel.querySelectorAll("[data-step]").forEach(el => el.onchange = () => {
+    const step = row.steps[+el.dataset.step];
+    if (!step) return;
+    step[el.dataset.key] = el.value;
+    syncRow(row); scheduleSave();
+  });
+  panel.querySelectorAll("[data-step-status]").forEach(btn => btn.onclick = () => {
+    const step = row.steps[+btn.dataset.stepStatus];
+    if (!step) return;
+    step.status = btn.dataset.status;
+    syncRow(row); scheduleSave();
+    maybePromptPassed(row);
+    renderProcedureChrome();
+  });
+  panel.querySelectorAll("[data-ev]").forEach(el => el.onchange = () => {
+    const entry = row.evidence_entries[+el.dataset.ev];
+    if (!entry) return;
+    entry[el.dataset.key] = el.value;
+    if (el.dataset.key === "evidence_id" && !row.evidence) row.evidence = el.value;
+    syncRow(row); scheduleSave(); refreshClosure();
+  });
+  $("pf-add-step").onclick = () => {
+    row.steps = row.steps || [];
+    row.steps.push({ number: row.steps.length + 1, action: "", expected_result: "", actual_result: "", status: "Not run", note: "" });
+    syncRow(row); scheduleSave(); renderProcedurePanel();
+  };
+  $("pf-add-ev").onclick = () => {
+    row.evidence_entries = row.evidence_entries || [];
+    row.evidence_entries.push({ evidence_id: "", description: "", link: "", date: "" });
+    syncRow(row); scheduleSave(); renderProcedurePanel();
+  };
+  $("pf-suggest").onclick = () => {
+    row.evidence_entries = row.evidence_entries || [];
+    const id = suggestedEvidenceId(row);
+    row.evidence_entries.push({ evidence_id: id, description: "", link: "", date: id.slice(-8).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") });
+    if (!row.evidence) row.evidence = id;
+    syncRow(row); scheduleSave(); refreshClosure();
+  };
+}
+function suggestedEvidenceId(row) {
+  const day = new Date();
+  const stamp = `${day.getUTCFullYear()}${String(day.getUTCMonth() + 1).padStart(2, "0")}${String(day.getUTCDate()).padStart(2, "0")}`;
+  const token = value => String(value || "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "PROC";
+  return `EV-${token(row.procedure_id)}-${token(row.id)}-${stamp}`;
+}
+function syncRow(row) {
+  row.closure = CLOSURE(row.verification_status, row.evidence);
+  const i = ROWS.findIndex(r => r.id === row.id);
+  if (i >= 0) ROWS[i] = row;
+  if (STATE && STATE.requirements && i >= 0) STATE.requirements[i] = {...row};
+}
+function maybePromptPassed(row) {
+  const steps = row.steps || [];
+  if (!steps.length) return;
+  if (steps.some(s => s.status === "Fail" || s.status === "Blocked" || s.status === "Not run")) return;
+  if (!steps.some(s => s.status === "Pass")) return;
+  if (row.verification_status === "Passed" || row.verification_status === "Waived") return;
+  if (!confirm("All steps passed. Set the requirement status to Passed?")) return;
+  row.verification_status = "Passed";
+  syncRow(row); scheduleSave(); refreshClosure();
+}
+function applyTemplate() {
+  const row = currentProcedureRow();
+  if (!row) { showError("Select a requirement first."); return; }
+  const method = row.method_override || (row.verification && row.verification.primary) || "";
+  const templates = (STATE && STATE.profile && STATE.profile.procedure_templates) || (profile() && profile().procedure_templates) || {};
+  const template = templates[method];
+  if (!template) { showError("This profile has no template for " + (method || "that method") + "."); return; }
+  if ((row.steps || []).length && !confirm("Replace the current steps with the profile template?")) return;
+  row.verification_level = row.verification_level || template.verification_level || "";
+  row.environment = row.environment || template.environment || "";
+  row.prerequisites = row.prerequisites || template.prerequisites || "";
+  row.pass_criteria = row.pass_criteria || template.pass_criteria || "";
+  row.steps = (template.steps || []).map((s, n) => ({ number: n + 1, action: s.action || "", expected_result: s.expected_result || "", actual_result: "", status: "Not run", note: "" }));
+  syncRow(row); scheduleSave(); renderProcedureChrome();
 }
 function renderInsight() {
   if (!STATE) return;
@@ -754,7 +948,7 @@ $("xray-in").onchange = async () => {
   const j = await r.json();
   if (!r.ok) { $("status").innerHTML = `<span class="err">${esc(j.detail)}</span>`; return; }
   const by = Object.fromEntries(ROWS.map(row => [row.id, row]));
-  (j.updates || []).forEach(u => { if (by[u.req_id]) { by[u.req_id].verification_status = u.verification_status; if (u.evidence) by[u.req_id].evidence = u.evidence; } });
+  (j.updates || []).forEach(u => { if (by[u.req_id]) { by[u.req_id].verification_status = u.verification_status; if (u.evidence) by[u.req_id].evidence = u.evidence; if (u.steps) by[u.req_id].steps = u.steps; } });
   check();
   $("status").textContent = "Applied " + (j.updates || []).length + " Xray result(s).";
 };
@@ -792,6 +986,25 @@ $("llm").onclick = async () => {
   adopt(j);
 };
 $("foot").textContent = "Standards are cited by number and title only. Jira, Xray, DOORS, DOORS Next, and Polarion are names of their owners; this tool is not affiliated with or endorsed by them.";
+$("proc-template").onclick = () => applyTemplate();
+$("proc-in").onchange = async () => {
+  const file = $("proc-in").files[0];
+  if (!file) return;
+  const text = await file.text();
+  let body;
+  try { body = JSON.parse(text); } catch (err) { showError("That file is not JSON."); return; }
+  const procedures = body.procedures || body;
+  const r = await fetch("/api/procedures/import", { method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ requirements: ROWS, procedures, project_id: PROJECT ? PROJECT.id : "" }) });
+  const j = await r.json();
+  if (!r.ok) { showError(j.detail || "Could not import procedures."); return; }
+  const by = Object.fromEntries((j.requirements || []).map(row => [row.id, row]));
+  ROWS.forEach((row, i) => { if (by[row.id]) ROWS[i] = {...row, ...by[row.id]}; });
+  if (STATE) STATE.requirements = ROWS.map(row => ({...row}));
+  scheduleSave();
+  refreshClosure();
+  $("status").textContent = "Imported procedures.";
+};
 $("graph-fit").onclick = () => fitGraph();
 $("graph-in").onclick = () => { graphZoom = Math.min(2.5, +(graphZoom * 1.2).toFixed(3)); applyGraphZoom(); };
 $("graph-out").onclick = () => { graphZoom = Math.max(0.2, +(graphZoom / 1.2).toFixed(3)); applyGraphZoom(); };

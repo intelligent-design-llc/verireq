@@ -39,6 +39,7 @@ _DEFAULT_STATUS = {
     "closed": "Passed",
     "failed": "Failed",
     "waived": "Waived",
+    "blocked": "Blocked",
 }
 _FALLBACK_TYPES = ("Requirement", "Story", "Task")
 

@@ -21,6 +21,7 @@ from .limits import (
     MAX_TEXT_CHARS,
 )
 from .models import Requirement
+from .procedures import clean_evidence_entries, clean_steps
 
 # Requirement IDs: letter prefix, at least one separator and a digit group,
 # e.g. SYS-010, PIPIT-EPS-020, REQ_12, R-3.2.1, OBC.SW.004
@@ -236,18 +237,90 @@ def from_csv(data: bytes) -> List[Requirement]:
     return requirements_from_table(rows[0], rows[1:])
 
 
+def _procedures_from_sheet(header: List[str], rows: List[list]) -> dict:
+    index = {_clean(str(c)).lower(): i for i, c in enumerate(header)}
+
+    def cell(row, name):
+        i = index.get(name)
+        if i is None or i >= len(row) or row[i] is None:
+            return ""
+        return _clean(str(row[i]))
+
+    grouped = {}
+    for row in rows:
+        rid = cell(row, "req id")
+        if not rid:
+            continue
+        proc = grouped.setdefault(rid, {
+            "procedure_id": "", "verification_level": "", "environment": "",
+            "prerequisites": "", "pass_criteria": "", "blocked_reason": "",
+            "steps": [], "evidence_entries": [],
+        })
+        for key, column in (
+            ("procedure_id", "procedure id"),
+            ("verification_level", "verification level"),
+            ("environment", "environment"),
+            ("prerequisites", "prerequisites"),
+            ("pass_criteria", "pass criteria"),
+            ("blocked_reason", "blocked reason"),
+        ):
+            value = cell(row, column)
+            if value and not proc[key]:
+                proc[key] = value
+        if cell(row, "action") or cell(row, "step number"):
+            proc["steps"].append({
+                "number": cell(row, "step number") or len(proc["steps"]) + 1,
+                "action": cell(row, "action"),
+                "expected_result": cell(row, "expected result"),
+                "actual_result": cell(row, "actual result"),
+                "status": cell(row, "step status") or "Not run",
+                "note": cell(row, "note"),
+            })
+        if cell(row, "evidence id") or cell(row, "evidence description"):
+            proc["evidence_entries"].append({
+                "evidence_id": cell(row, "evidence id"),
+                "description": cell(row, "evidence description"),
+                "link": cell(row, "evidence link"),
+                "date": cell(row, "evidence date"),
+            })
+    for proc in grouped.values():
+        proc["steps"] = clean_steps(proc["steps"])
+        proc["evidence_entries"] = clean_evidence_entries(proc["evidence_entries"])
+    return grouped
+
+
+def _attach_procedures(reqs: List[Requirement], procedures: dict) -> None:
+    for req in reqs:
+        proc = procedures.get(req.id)
+        if not proc:
+            continue
+        req.procedure_id = proc["procedure_id"][:MAX_ID_CHARS]
+        req.verification_level = proc["verification_level"][:80]
+        req.environment = proc["environment"][:500]
+        req.prerequisites = proc["prerequisites"][:MAX_TEXT_CHARS]
+        req.pass_criteria = proc["pass_criteria"][:MAX_TEXT_CHARS]
+        req.blocked_reason = proc["blocked_reason"][:500]
+        req.steps = proc["steps"]
+        req.evidence_entries = proc["evidence_entries"]
+
+
 def from_xlsx(data: bytes) -> List[Requirement]:
     import openpyxl
     guard_office_zip(data)
     wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     out: List[Requirement] = []
+    procedures = {}
     for ws in wb.worksheets:
         rows = [list(r) for r in ws.iter_rows(values_only=True)]
         rows = [r for r in rows if any(c not in (None, "") for c in r)]
         if len(rows) < 2:
             continue
+        if (ws.title or "").strip().lower() == "procedures":
+            procedures = _procedures_from_sheet([str(c or "") for c in rows[0]], rows[1:])
+            continue
         reqs = requirements_from_table([str(c or "") for c in rows[0]], rows[1:], source_prefix=f"{ws.title} row")
         out.extend(reqs)
+    _attach_procedures(out, procedures)
     return out
 
 
@@ -298,7 +371,7 @@ def from_reqif(data: bytes) -> List[Requirement]:
 def _cap_attributes(raw: dict) -> dict:
     """Keep a small typed-attribute map. Drops anything that is not a plain value."""
     kept = {}
-    for kind in ("integer", "real", "boolean", "date", "enumeration"):
+    for kind in ("integer", "real", "boolean", "date", "enumeration", "string"):
         block = raw.get(kind)
         if not isinstance(block, dict):
             continue
@@ -317,6 +390,8 @@ def _cap_attributes(raw: dict) -> dict:
                 clean[name] = value
             elif kind in {"date", "enumeration"} and isinstance(value, str):
                 clean[name] = value.replace("\x00", "").strip()[:80]
+            elif kind == "string" and isinstance(value, str):
+                clean[name] = value.replace("\x00", "").strip()[:MAX_TEXT_CHARS]
         if clean:
             kept[kind] = clean
     return kept
@@ -333,7 +408,7 @@ def requirement_from_mapping(row: dict) -> Requirement:
     status = str(row.get("verification_status") or "Not started").strip() or "Not started"
     clean_depends = [str(d).strip()[:MAX_ID_CHARS] for d in depends if str(d).strip()][:MAX_DEPENDS]
     clean_reviews = [r for r in reviews if isinstance(r, dict)][:MAX_REVIEWS]
-    return Requirement(
+    req = Requirement(
         id=(str(row.get("id") or "").strip() or "AUTO-000")[:MAX_ID_CHARS],
         text=_clean(str(row.get("text") or ""))[:MAX_TEXT_CHARS],
         source=str(row.get("source") or "")[:200],
@@ -343,12 +418,25 @@ def requirement_from_mapping(row: dict) -> Requirement:
         verification_status=status[:40],
         method_override=str(row.get("method_override") or "").strip()[:80],
         evidence=str(row.get("evidence") or "").strip()[:500],
+        procedure_id=str(row.get("procedure_id") or "").strip()[:MAX_ID_CHARS],
+        verification_level=str(row.get("verification_level") or "").strip()[:80],
+        environment=str(row.get("environment") or "").strip()[:500],
+        prerequisites=str(row.get("prerequisites") or "").replace("\x00", "")[:MAX_TEXT_CHARS],
+        steps=clean_steps(row.get("steps")),
+        pass_criteria=str(row.get("pass_criteria") or "").replace("\x00", "")[:MAX_TEXT_CHARS],
+        evidence_entries=clean_evidence_entries(row.get("evidence_entries")),
+        blocked_reason=str(row.get("blocked_reason") or "").strip()[:500],
         reviews=clean_reviews,
         external={str(k)[:40]: str(v)[:80] for k, v in list(external.items())[:8]},
         xhtml=str(row.get("xhtml") or "").replace("\x00", "")[:MAX_TEXT_CHARS],
         attributes=_cap_attributes(attributes),
         llm=llm,
     )
+    known = set(Requirement.__dataclass_fields__) | {
+        "score", "findings", "trace_findings", "verification", "closure",
+    }
+    req.extra = {key: value for key, value in row.items() if key not in known}
+    return req
 
 
 def extract(filename: str, data: bytes) -> List[Requirement]:

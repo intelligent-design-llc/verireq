@@ -24,7 +24,13 @@ Say: "A requirement is closed only when the status is Passed or Waived and an ev
 
 Scroll to a Passed row with an evidence id, then to the payload cover marked Failed. Change one evidence field and point at the ring if it moves.
 
-Say: "The method is a draft from the wording. The engineer confirms it."
+Click the power-bus row. The procedure panel opens on VP-EPS: two steps already marked Pass, an evidence entry, and the short evidence id that closes the row.
+
+Say: "A procedure is the steps you actually run. Mark each step, type what you saw, and keep the evidence id. If every step passes, the page asks before it sets the requirement to Passed. It does not do that on its own."
+
+Point at the closure filters and choose Blocked. The antenna-deploy row is blocked because the deployment stand is not in the lab. The ring counts blocked items beside the closed percent.
+
+Say: "The method is a draft from the wording. The engineer confirms it. Profiles can offer a starter procedure for Test, Analysis, Inspection, or Demonstration."
 
 ## 4:00 Spec
 
