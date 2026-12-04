@@ -44,7 +44,7 @@ def analyse(reqs: List[Requirement], source_name: str = "pasted text", profile=N
         fs = sorted(by_req.get(r.id, []), key=lambda f: SEVERITY_ORDER.get(f.severity, 9))
         v = verifs[r.id]
         state = closure_state(r.verification_status, r.evidence)
-        rows.append({
+        row = {
             **r.to_dict(),
             "score": quality_score(fs),
             "findings": [f.to_dict() for f in fs],
@@ -52,7 +52,11 @@ def analyse(reqs: List[Requirement], source_name: str = "pasted text", profile=N
             "verification": v.to_dict(),
             "closure": state,
             "llm": r.llm,
-        })
+        }
+        for key, value in getattr(r, "extra", {}).items():
+            if key not in row:
+                row[key] = value
+        rows.append(row)
     sev = Counter(f.severity for f in findings)
     rules = Counter(f"{f.rule_id} {f.rule_name}" for f in findings)
     methods = Counter((r.method_override or verifs[r.id].primary) for r in reqs)

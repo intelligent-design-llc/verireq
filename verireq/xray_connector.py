@@ -27,6 +27,7 @@ _STATUS_TO_XRAY = {
     "Passed": "PASSED",
     "Failed": "FAILED",
     "Waived": "ABORTED",
+    "Blocked": "BLOCKED",
 }
 _XRAY_TO_STATUS = {
     "TODO": "Not started",
@@ -36,7 +37,7 @@ _XRAY_TO_STATUS = {
     "FAILED": "Failed",
     "FAIL": "Failed",
     "ABORTED": "Waived",
-    "BLOCKED": "In progress",
+    "BLOCKED": "Blocked",
     "SKIPPED": "Not started",
 }
 
@@ -63,11 +64,7 @@ def export_execution(reqs: List[Requirement], project_key: str = "", method_for=
                 "testType": "Manual",
                 "requirementKeys": [req.id],
                 "labels": ["verireq", _label(method)],
-                "steps": [{
-                    "action": f"Perform {method} for requirement {req.id}.",
-                    "data": req.text,
-                    "result": "Record the evidence reference and the pass or fail result.",
-                }],
+                "steps": _xray_steps(req, method),
             },
         })
     return {
@@ -81,6 +78,28 @@ def export_execution(reqs: List[Requirement], project_key: str = "", method_for=
         },
         "tests": tests,
     }
+
+
+def _xray_steps(req: Requirement, method: str) -> list:
+    steps = []
+    for step in req.steps or []:
+        if not isinstance(step, dict):
+            continue
+        action = str(step.get("action") or "").strip()
+        if not action:
+            continue
+        steps.append({
+            "action": action,
+            "data": str(step.get("actual_result") or step.get("note") or ""),
+            "result": str(step.get("expected_result") or ""),
+        })
+    if steps:
+        return steps
+    return [{
+        "action": f"Perform {method} for requirement {req.id}.",
+        "data": req.text,
+        "result": "Record the evidence reference and the pass or fail result.",
+    }]
 
 
 def export_junit(reqs: List[Requirement], method_for=None) -> str:
@@ -143,10 +162,15 @@ def import_results(payload: str, filename: str = "") -> List[dict]:
             extra = ", ".join(n for n in names if n)
             if extra:
                 evidence = (evidence + " " if evidence else "") + f"Evidence files: {extra}"
+        steps = _steps_from_xray(info.get("steps"))
         for key in keys:
             key = str(key).strip()
-            if key:
-                updates.append({"req_id": key, "verification_status": status, "evidence": evidence.strip()})
+            if not key:
+                continue
+            item = {"req_id": key, "verification_status": status, "evidence": evidence.strip()}
+            if steps:
+                item["steps"] = steps
+            updates.append(item)
     return updates
 
 
@@ -175,6 +199,27 @@ def _from_junit(text: str) -> List[dict]:
         for req_id in req_ids:
             updates.append({"req_id": req_id, "verification_status": status, "evidence": evidence})
     return updates
+
+
+def _steps_from_xray(raw) -> list:
+    if not isinstance(raw, list):
+        return []
+    steps = []
+    for index, step in enumerate(raw, 1):
+        if not isinstance(step, dict):
+            continue
+        action = str(step.get("action") or "").strip()
+        if not action:
+            continue
+        steps.append({
+            "number": index,
+            "action": action,
+            "expected_result": str(step.get("result") or ""),
+            "actual_result": str(step.get("data") or ""),
+            "status": "Not run",
+            "note": "",
+        })
+    return steps
 
 
 def _label(method: str) -> str:

@@ -27,6 +27,7 @@ from .limits import MAX_ID_CHARS, MAX_JIRA_BATCH, MAX_REQUIREMENTS, MAX_UPLOAD_B
 from .jira_connector import JiraError, config as jira_config, pull_statuses, push_requirements, test_connection
 from .library import suggest
 from .models import Requirement
+from .procedures import apply_import
 from .profiles import ProfileError, get_registry, resolve_profile
 from .semantic import public_status as embedding_status
 from .reqif import dumps as reqif_dumps
@@ -312,6 +313,37 @@ async def xray_import(request: Request):
     if not text.strip():
         raise HTTPException(400, "Upload an Xray JSON execution file or a JUnit XML file.")
     return {"updates": _parse_xray(text, filename)}
+
+
+@app.post("/api/procedures/import")
+async def import_procedures(request: Request):
+    """Merge a procedure set onto requirement rows, or onto a saved project."""
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Procedure import must be an object.")
+    procedures = body.get("procedures") or []
+    if not isinstance(procedures, list):
+        raise HTTPException(400, "procedures must be a list.")
+    if len(procedures) > 500:
+        raise HTTPException(413, "Too many procedures in one import.")
+    project_id = str(body.get("project_id") or "").strip()
+    if project_id:
+        project = _store_call(get_project, project_id)
+        document = dict(project.get("document") or {})
+        rows = document.get("rows") if isinstance(document.get("rows"), list) else []
+        analysis = document.get("analysis") if isinstance(document.get("analysis"), dict) else None
+        analysis_rows = (analysis or {}).get("requirements") if analysis else None
+        base = rows or (analysis_rows if isinstance(analysis_rows, list) else [])
+        merged = apply_import(base, procedures)
+        document["rows"] = merged
+        if analysis is not None:
+            document["analysis"] = {**analysis, "requirements": apply_import(analysis.get("requirements") or merged, procedures)}
+        saved = _store_call(save_project, project_id, document, str(project.get("updated_at") or "") or None)
+        return {"requirements": merged, "project_id": saved["id"], "updated_at": saved["updated_at"]}
+    rows = body.get("requirements") if isinstance(body.get("requirements"), list) else []
+    if len(rows) > MAX_REQUIREMENTS:
+        raise HTTPException(413, f"More than {MAX_REQUIREMENTS} requirements.")
+    return {"requirements": apply_import(rows, procedures)}
 
 
 @app.post("/api/jira/test")

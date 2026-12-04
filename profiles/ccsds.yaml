@@ -57,6 +57,47 @@ verification:
     Draft only. Interface requirements are often closed by test of the
     link or by analysis of the protocol implementation. The engineer confirms
     the method.
+procedure_templates:
+  Test:
+    verification_level: Space link
+    environment: Link test set or recorded contact.
+    prerequisites: The link configuration and any cited recommendation are identified.
+    pass_criteria: Every step is Pass or N/A, and an evidence id is recorded.
+    steps:
+      - action: Record the link configuration.
+        expected_result: The configuration matches the requirement.
+      - action: Run the exchange the requirement describes.
+        expected_result: The exchange meets the stated rate, timing, or format.
+  Analysis:
+    verification_level: Space link
+    environment: Link budget or analysis record.
+    prerequisites: The inputs to the analysis are identified.
+    pass_criteria: The analysis shows the requirement is met, and the record id is stored as evidence.
+    steps:
+      - action: State the link inputs.
+        expected_result: The inputs are traceable to a record.
+      - action: Complete the analysis.
+        expected_result: The result meets the requirement.
+  Inspection:
+    verification_level: Space link
+    environment: Interface record or drawing.
+    prerequisites: The interface record is available.
+    pass_criteria: The inspection finds the required feature, and the evidence id is recorded.
+    steps:
+      - action: Open the interface record.
+        expected_result: The record is the one the requirement names.
+      - action: Check the feature the requirement describes.
+        expected_result: The feature matches.
+  Demonstration:
+    verification_level: Space link
+    environment: Operator procedure and the item.
+    prerequisites: The operator has the procedure and the item is configured.
+    pass_criteria: The demonstration shows the required behaviour, and the evidence id is recorded.
+    steps:
+      - action: Configure the item as the procedure says.
+        expected_result: The configuration matches.
+      - action: Perform the action the requirement names.
+        expected_result: The required behaviour is observed.
 milestones:
   - id: IRR
     name: Interface Requirements Review

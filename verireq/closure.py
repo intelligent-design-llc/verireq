@@ -2,7 +2,7 @@
 
 A requirement is closed only when its status is Passed or Waived and an
 evidence reference has been recorded. A Passed status with no evidence stays
-open as 'Evidence missing'. Failed stays visible as its own state.
+open as 'Evidence missing'. Failed and Blocked stay visible as their own states.
 """
 from __future__ import annotations
 
@@ -10,12 +10,14 @@ from collections import Counter
 from typing import Iterable
 
 CLOSED_STATUSES = {"Passed", "Waived"}
-ORDER = ["Open", "In progress", "Evidence missing", "Failed", "Closed"]
+ORDER = ["Open", "In progress", "Evidence missing", "Failed", "Blocked", "Closed"]
 
 
 def closure_state(status: str, evidence: str) -> str:
     status = status or "Not started"
     has_evidence = bool((evidence or "").strip())
+    if status == "Blocked":
+        return "Blocked"
     if status == "Failed":
         return "Failed"
     if status in CLOSED_STATUSES and has_evidence:

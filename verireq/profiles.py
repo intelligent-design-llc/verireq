@@ -26,6 +26,31 @@ class ProfileError(ValueError):
     """A profile file is missing, unknown, or internally inconsistent."""
 
 
+def _procedure_templates(raw) -> dict:
+    """Keep method templates as plain data. Missing or odd values become an empty map."""
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for method, body in raw.items():
+        if not isinstance(body, dict):
+            continue
+        steps = []
+        for step in body.get("steps") or []:
+            if isinstance(step, dict) and (step.get("action") or step.get("expected_result")):
+                steps.append({
+                    "action": str(step.get("action") or "").strip(),
+                    "expected_result": str(step.get("expected_result") or "").strip(),
+                })
+        out[str(method)] = {
+            "verification_level": str(body.get("verification_level") or "").strip(),
+            "environment": str(body.get("environment") or "").strip(),
+            "prerequisites": str(body.get("prerequisites") or "").strip(),
+            "pass_criteria": str(body.get("pass_criteria") or "").strip(),
+            "steps": steps,
+        }
+    return out
+
+
 def profiles_root() -> Path:
     return Path(__file__).resolve().parent.parent / "profiles"
 
@@ -51,6 +76,7 @@ class Profile:
         self.parameters = data.get("parameters") or {}
         self.vocabulary = data.get("vocabulary") or {}
         self.extra_rules = list(data.get("extra_rules") or [])
+        self.procedure_templates = _procedure_templates(data.get("procedure_templates"))
         self.methods = methods
         rule_set = data.get("rule_set") or {}
         self.rule_shared = rule_set.get("shared", "all")
@@ -202,6 +228,7 @@ class Profile:
                 for r in self.extra_rules
             ],
             "parameters": {"max_words": self.max_words()},
+            "procedure_templates": self.procedure_templates,
         }
 
 

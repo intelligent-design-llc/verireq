@@ -114,7 +114,39 @@
       "evidence": "EPS-TV-03",
       "method_override": "Test",
       "reviews": [],
-      "source": "DemoSat"
+      "source": "DemoSat",
+      "procedure_id": "VP-EPS",
+      "verification_level": "Subsystem",
+      "environment": "Bench supply, ambient lab, eclipse timer.",
+      "prerequisites": "The power board is installed and the 28 V sense leads are connected.",
+      "pass_criteria": "The bus stays inside 28 V \u00b1 0.5 V for the eclipse window, and the log id is recorded.",
+      "blocked_reason": "",
+      "steps": [
+        {
+          "number": 1,
+          "action": "Start the eclipse timer and record the bus voltage.",
+          "expected_result": "The log shows 28 V within 0.5 V.",
+          "actual_result": "27.8 V for the full window.",
+          "status": "Pass",
+          "note": "Timer run 3."
+        },
+        {
+          "number": 2,
+          "action": "Confirm the sense lead identity.",
+          "expected_result": "The lead tag matches the bus under test.",
+          "actual_result": "Tag EPS-BUS-A.",
+          "status": "Pass",
+          "note": ""
+        }
+      ],
+      "evidence_entries": [
+        {
+          "evidence_id": "EV-VP-EPS-DS-EPS-010-20261204",
+          "description": "Eclipse bus log from the bench supply.",
+          "link": "records/eps-tv-03.txt",
+          "date": "2026-12-04"
+        }
+      ]
     },
     {
       "id": "DS-EPS-020",
@@ -274,11 +306,27 @@
       "depends_on": [
         "DS-STR-030"
       ],
-      "verification_status": "Planned",
+      "verification_status": "Blocked",
       "evidence": "",
       "method_override": "Demonstration",
       "reviews": [],
-      "source": "DemoSat"
+      "source": "DemoSat",
+      "procedure_id": "VP-DEP",
+      "verification_level": "System",
+      "environment": "Deployment stand.",
+      "prerequisites": "The antenna is restrained and the timer is armed.",
+      "pass_criteria": "The antenna stays stowed until 30 min after the separation cue.",
+      "blocked_reason": "Needs the deployment stand.",
+      "steps": [
+        {
+          "number": 1,
+          "action": "Issue the separation cue and start the timer.",
+          "expected_result": "The antenna remains stowed at 30 min.",
+          "actual_result": "",
+          "status": "Blocked",
+          "note": "Stand is not in the lab."
+        }
+      ]
     },
     {
       "id": "DS-ADC-010",
@@ -440,7 +488,30 @@
       "evidence": "THR-PRED-1",
       "method_override": "Analysis",
       "reviews": [],
-      "source": "DemoSat"
+      "source": "DemoSat",
+      "procedure_id": "VP-THR",
+      "verification_level": "Subsystem",
+      "environment": "Thermal analysis sheet, no chamber.",
+      "prerequisites": "The battery node and the two boundary temperatures are in the sheet.",
+      "pass_criteria": "The predicted battery range stays inside 0 \u00b0C to 30 \u00b0C in the operational cases.",
+      "steps": [
+        {
+          "number": 1,
+          "action": "Run the operational cases in the thermal sheet.",
+          "expected_result": "Battery prediction stays inside 0 \u00b0C to 30 \u00b0C.",
+          "actual_result": "4 \u00b0C to 27 \u00b0C.",
+          "status": "Pass",
+          "note": "Cases A and B."
+        }
+      ],
+      "evidence_entries": [
+        {
+          "evidence_id": "EV-VP-THR-DS-THR-010-20261204",
+          "description": "Thermal prediction sheet.",
+          "link": "",
+          "date": "2026-12-04"
+        }
+      ]
     },
     {
       "id": "DS-THR-020",

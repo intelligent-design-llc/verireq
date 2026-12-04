@@ -25,6 +25,11 @@ from .brand import PRODUCT_NAME
 from .insight import disagreement_keys
 from .limits import MAX_REQUIREMENTS, MAX_REVIEWS, MAX_TEXT_CHARS
 from .models import VERIFICATION_STATUSES, Requirement
+from .procedures import (
+    BLOCKED_REASON, ENVIRONMENT, EVIDENCE, EVIDENCE_ENTRIES, LEVEL, PASS_CRITERIA,
+    PREREQUISITES, PROC_ID, STEPS, decode_evidence_entries, decode_steps, encode_evidence_entries,
+    encode_steps,
+)
 
 NS = "http://www.omg.org/spec/ReqIF/20110401/reqif.xsd"
 XHTML = "http://www.w3.org/1999/xhtml"
@@ -34,6 +39,16 @@ _PARENT_NAMES = {"parent", "parent requirement", "derived from", "satisfies"}
 _DEPENDS_NAMES = {"depends on", "dependency", "depends", "refines"}
 _XHTML_KEEP = {"div", "p", "span", "b", "i", "em", "strong", "ul", "ol", "li", "br", "sub", "sup"}
 _STATUS_VALUES = list(VERIFICATION_STATUSES)
+_STRING_SKIP = {
+    "reqif.foreignid", "foreign id", "foreignid", "id", "identifier",
+    "reqif.text", "text", "requirement", "requirement text",
+    "verification method", "verification status",
+    "review ballots", "reviewer ballots",
+    "parent", "parent id", "parent requirement",
+    "depends on", "dependencies", "dependency",
+    "procedure id", "verification level", "environment", "prerequisites",
+    "pass criteria", "blocked reason", "procedure steps", "evidence entries", "evidence",
+}
 
 
 def _local(tag: str) -> str:
@@ -94,11 +109,21 @@ def loads(data: bytes) -> List[Requirement]:
         status = _first(values, ("verification status",)) or "Not started"
         method = _first(values, ("verification method",))
         reviews = _decode_reviews(_first(values, ("review ballots", "reviewer ballots")))
+        evidence = _first(values, ("evidence",))
         req = Requirement(
             id=_clean(rid)[:80], text=_clean(text)[:MAX_TEXT_CHARS], source="reqif", id_generated=gen,
             parent_id=_clean(parent)[:80], depends_on=depends[:30],
             verification_status=_clean(status)[:40] or "Not started",
             method_override=_clean(method)[:80],
+            evidence=_clean(evidence)[:500],
+            procedure_id=_clean(_first(values, ("procedure id",)))[:80],
+            verification_level=_clean(_first(values, ("verification level",)))[:80],
+            environment=_clean(_first(values, ("environment",)))[:500],
+            prerequisites=_first(values, ("prerequisites",))[:MAX_TEXT_CHARS],
+            steps=decode_steps(_first(values, ("procedure steps",))),
+            pass_criteria=_first(values, ("pass criteria",))[:MAX_TEXT_CHARS],
+            evidence_entries=decode_evidence_entries(_first(values, ("evidence entries",))),
+            blocked_reason=_clean(_first(values, ("blocked reason",)))[:500],
             reviews=reviews,
             xhtml=xhtml[:MAX_TEXT_CHARS],
             attributes=typed,
@@ -154,6 +179,15 @@ def dumps(reqs: List[Requirement], title: str = "Requirements") -> bytes:
     _attr_string(attrs, "_ad_method", "Verification Method", stamp)
     _attr_enum(attrs, "_ad_status", "Verification Status", "_dt_status", stamp)
     _attr_string(attrs, "_ad_ballots", "Review Ballots", stamp)
+    _attr_string(attrs, "_ad_proc", PROC_ID, stamp)
+    _attr_string(attrs, "_ad_level", LEVEL, stamp)
+    _attr_string(attrs, "_ad_env", ENVIRONMENT, stamp)
+    _attr_string(attrs, "_ad_prereq", PREREQUISITES, stamp)
+    _attr_string(attrs, "_ad_criteria", PASS_CRITERIA, stamp)
+    _attr_string(attrs, "_ad_blocked", BLOCKED_REASON, stamp)
+    _attr_string(attrs, "_ad_steps", STEPS, stamp)
+    _attr_string(attrs, "_ad_evrows", EVIDENCE_ENTRIES, stamp)
+    _attr_string(attrs, "_ad_evidence", EVIDENCE, stamp)
     _attr_integer(attrs, "_ad_reviews", "Review Count", stamp)
     _attr_boolean(attrs, "_ad_disagree", "Reviewer Disagreement", stamp)
     extra_ids = _extra_attribute_defs(attrs, enums, _collect_scalars(reqs), stamp)
@@ -185,6 +219,15 @@ def dumps(reqs: List[Requirement], title: str = "Requirements") -> bytes:
         _value_string(values, "_ad_method", req.method_override or "")
         _value_enum(values, "_ad_status", _status_ref(req.verification_status))
         _value_string(values, "_ad_ballots", _encode_reviews(req.reviews))
+        _value_string(values, "_ad_proc", req.procedure_id or "")
+        _value_string(values, "_ad_level", req.verification_level or "")
+        _value_string(values, "_ad_env", req.environment or "")
+        _value_string(values, "_ad_prereq", req.prerequisites or "")
+        _value_string(values, "_ad_criteria", req.pass_criteria or "")
+        _value_string(values, "_ad_blocked", req.blocked_reason or "")
+        _value_string(values, "_ad_steps", encode_steps(req.steps))
+        _value_string(values, "_ad_evrows", encode_evidence_entries(req.evidence_entries))
+        _value_string(values, "_ad_evidence", req.evidence or "")
         _value_integer(values, "_ad_reviews", len(req.reviews or []))
         _value_boolean(values, "_ad_disagree", bool(disagreement_keys(req.reviews)))
         _write_extra_values(values, req, extra_ids)
@@ -275,7 +318,7 @@ def _enum_datatype(parent, ident, name, values, prefix, stamp) -> None:
 
 
 def _collect_scalars(reqs: List[Requirement]) -> dict:
-    found = {"integer": [], "real": [], "boolean": [], "date": []}
+    found = {"integer": [], "real": [], "boolean": [], "date": [], "string": []}
     skip = {("integer", "review count"), ("boolean", "reviewer disagreement")}
     for req in reqs:
         attrs = req.attributes or {}
@@ -294,6 +337,8 @@ def _collect_scalars(reqs: List[Requirement]) -> dict:
                 if kind == "boolean" and not isinstance(value, bool):
                     continue
                 if kind == "date" and not str(value).strip():
+                    continue
+                if kind == "string" and not str(value).strip():
                     continue
                 if label not in found[kind]:
                     found[kind].append(label)
@@ -324,6 +369,10 @@ def _extra_attribute_defs(parent, enums: dict, scalars: dict, stamp) -> dict:
         ident = f"_ad_date_{index}"
         _attr_date(parent, ident, name, stamp)
         ids[("date", name)] = ident
+    for index, name in enumerate(scalars["string"]):
+        ident = f"_ad_str_{index}"
+        _attr_string(parent, ident, name, stamp)
+        ids[("string", name)] = ident
     return ids
 
 
@@ -349,6 +398,8 @@ def _write_extra_values(parent, req: Requirement, extra_ids: dict) -> None:
                 _value_boolean(parent, spec, bool(value))
             elif kind == "date":
                 _value_date(parent, spec, str(value).strip()[:10])
+            elif kind == "string":
+                _value_string(parent, spec, str(value))
 
 
 def enums_index(extra_ids: dict, key) -> int:
@@ -418,6 +469,8 @@ def _object_values(obj, attr_names, attr_kinds, enum_names):
             text = raw or ""
             if low:
                 values[low] = text
+                if value_kind == "string" and low not in _STRING_SKIP and name:
+                    typed.setdefault("string", {})[name] = str(text).replace("\x00", "")[:MAX_TEXT_CHARS]
     typed = {k: v for k, v in typed.items() if v}
     return values, typed, xhtml
 
