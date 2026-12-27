@@ -10,7 +10,7 @@ VeriReq is a browser-based workbench for space-project requirements. Verificatio
 
 The product name, taglines, and module names live in [`verireq/brand.py`](verireq/brand.py). Source: [github.com/intelligent-design-llc/verireq](https://github.com/intelligent-design-llc/verireq).
 
-> **Status:** v0.2.1. Expect false positives. The product name may still change after a trademark check. This is a research workbench, not a certified verification system.
+> **Status:** v0.2.2. Expect false positives. The product name may still change after a trademark check. This is a research workbench, not a certified verification system.
 
 ## Export control and data handling
 
@@ -109,7 +109,7 @@ Requires Python 3.11 or later for a local install. Docker does not need a local 
 docker run -p 8000:8000 ghcr.io/intelligent-design-llc/verireq:latest
 ```
 
-**PyPI** (v0.2.1 release):
+**PyPI** (v0.2.2 release):
 
 ```bash
 pip install verireq
@@ -119,7 +119,7 @@ python -m verireq
 **Git tag** or a source checkout:
 
 ```bash
-pip install git+https://github.com/intelligent-design-llc/verireq.git@v0.2.1
+pip install git+https://github.com/intelligent-design-llc/verireq.git@v0.2.2
 python -m verireq
 ```
 

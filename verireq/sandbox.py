@@ -17,7 +17,7 @@ _TRUE = {"1", "true", "yes", "on"}
 _lock = threading.RLock()
 _dir: Path | None = None
 
-BANNER_TEXT = "Public DemoSat Sandbox · Research use only · Changes reset on restart"
+BANNER_TEXT = "Public DemoSat Sandbox, research use only, changes reset on restart"
 OUTBOUND_DETAIL = "Outbound connectors are disabled in the public DemoSat sandbox."
 
 

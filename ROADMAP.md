@@ -4,7 +4,13 @@ VeriReq is an early workbench. The product name may still change. The roadmap is
 
 The running name is [`verireq/brand.py`](verireq/brand.py). Repository: [github.com/intelligent-design-llc/verireq](https://github.com/intelligent-design-llc/verireq). Site: [verireq.intelligent-design.us](https://verireq.intelligent-design.us).
 
-## v0.2.1 (current)
+## v0.2.2 (current)
+
+- Public DemoSat sandbox mode (`VERIREQ_SANDBOX=1`): a temporary database seeded only with DemoSat, with outbound connectors disabled
+- Self-hosted Funnel Display headings and Host Grotesk body text in the web UI
+- Refreshed DemoSat screenshots in the README
+
+## v0.2.1
 
 - Product site at https://verireq.intelligent-design.us
 - Published install channels: GHCR image, PyPI package, and the `v0.2.1` git tag

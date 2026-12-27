@@ -50,8 +50,8 @@ def test_docs_and_ui_use_the_brand_and_not_the_old_product_name():
     assert "verireq:ci" in ci
     meta = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "verireq"' in meta and SITE_URL in meta and REPO_URL in meta
-    assert verireq.__version__ == "0.2.1"
-    assert 'version = "0.2.1"' in meta
+    assert verireq.__version__ == "0.2.2"
+    assert 'version = "0.2.2"' in meta
     release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "ghcr.io/intelligent-design-llc/verireq" in release
     assert REPO_URL in release and SITE_URL in release

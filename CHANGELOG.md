@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (2026-12-27)
+
+- Public DemoSat sandbox mode (PR #14). Set `VERIREQ_SANDBOX=1` to start with a fresh temporary database seeded only with the built-in DemoSat project. The page shows a sandbox banner, and outbound model and Jira connectors are refused while the sandbox is on. Default local mode is unchanged.
+- The web UI uses self-hosted Funnel Display (weight 600) for headings and Host Grotesk (weight 400) for body text (PR #15). Font files and their licences ship in the package and the Docker image. The page does not load fonts from Google Fonts.
+- The DemoSat screenshots in the README are refreshed with the new typography.
+- The sandbox banner separates its metadata with commas instead of middle dots.
+
 ## 0.2.1 (2026-12-27)
 
 - Product site links now use https://verireq.intelligent-design.us (PR #12). Package metadata, Docker labels, README, ROADMAP, and NOTICE point at that host.

@@ -80,7 +80,7 @@ def index():
         banner = (
             '<p class="banner sandbox-banner" role="status" id="sandbox-banner">'
             f"{_esc(sandbox.BANNER_TEXT)}. "
-            f'<a href="{_esc(SITE_URL)}">verireq.intelligent-design.us</a> · '
+            f'<a href="{_esc(SITE_URL)}">verireq.intelligent-design.us</a>, '
             f'<a href="{_esc(REPO_URL)}">github.com/intelligent-design-llc/verireq</a>'
             "</p>\n"
         )

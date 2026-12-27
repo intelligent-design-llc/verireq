@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEMO = json.loads((ROOT / "verireq" / "data" / "demosat.json").read_text(encoding="utf-8"))
 SITE = "https://verireq.intelligent-design.us"
 REPO = "https://github.com/intelligent-design-llc/verireq"
-BANNER = "Public DemoSat Sandbox · Research use only · Changes reset on restart"
+BANNER = "Public DemoSat Sandbox, research use only, changes reset on restart"
 
 
 def _reset_sandbox():
