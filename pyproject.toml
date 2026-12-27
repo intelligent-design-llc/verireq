@@ -40,6 +40,7 @@ include = ["verireq*"]
 [tool.setuptools.package-data]
 verireq = [
   "static/*",
+  "static/fonts/*",
   "data/*",
   "profiles/*.yaml",
   "profiles/method_sets/*.yaml",

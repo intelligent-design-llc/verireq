@@ -6,7 +6,23 @@
 <title>__PRODUCT_NAME__</title>
 <link rel="icon" href="/mark.svg" type="image/svg+xml">
 <style>
+  @font-face {
+    font-family: "Big Shoulders";
+    src: url("/fonts/BigShoulders.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Hanken Grotesk";
+    src: url("/fonts/HankenGrotesk.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
   :root {
+    --font-heading: "Big Shoulders";
+    --font-body: "Hanken Grotesk";
     --bg: #07111e;
     --bg-2: #0c1c33;
     --card: rgba(12, 28, 51, 0.92);
@@ -24,12 +40,30 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
   body {
-    font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
     background:
       radial-gradient(900px 420px at 110% -10%, rgba(58, 167, 255, 0.22), transparent 55%),
       radial-gradient(700px 380px at -15% 100%, rgba(20, 70, 140, 0.45), transparent 50%),
       var(--bg);
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    letter-spacing: 0;
+    font-size: 48px;
+    font-style: normal;
+    line-height: 1.05;
+    margin: 0 0 8px;
+  }
+  h1.word { font-size: 56px; margin: 0; }
+  .word .tail { color: #7ecbff; font-family: var(--font-heading); font-weight: 800; font-style: normal; }
+  p, .tagline, .vendor, .muted, .empty, .notice, footer, label, .sugg {
+    max-width: 75ch;
   }
   a { color: var(--accent-2); }
   :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
@@ -39,16 +73,13 @@
     display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-items: center;
     padding: 16px 28px 4px; max-width: 1240px; margin: 0 auto;
   }
-  header.top img { width: 48px; height: 48px; }
-  .word { font-size: 34px; font-weight: 720; letter-spacing: 0.01em; margin: 0; line-height: 1; }
-  .word .tail { color: #7ecbff; }
-  .kicker { letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent-2); font-size: 11px; margin: 0 0 4px; }
-  .tagline { margin: 2px 0 0; max-width: 62ch; color: var(--ink); }
-  .tagline em { font-style: italic; color: #f4fbff; }
-  .vendor { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+  header.top img { width: 56px; height: 56px; }
+  .tagline { margin: 2px 0 0; color: var(--ink); }
+  .vendor { color: var(--muted); margin: 6px 0 0; }
   .banner {
-    max-width: 1240px; margin: 8px auto 0; padding: 10px 28px; color: var(--warn);
-    font-size: 13px;
+    max-width: 75ch; margin: 8px auto 0; padding: 10px 28px; color: var(--warn);
+    margin-left: max(28px, calc((100% - 1240px) / 2 + 28px));
+    margin-right: auto;
   }
   main { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 2.5vw, 28px) 72px; }
   .profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0 14px; }
@@ -57,19 +88,19 @@
     border-radius: 12px; padding: 10px 12px; cursor: pointer; font: inherit;
   }
   .profile[aria-checked="true"] { border-color: var(--line-strong); background: rgba(58, 167, 255, 0.14); box-shadow: inset 3px 0 0 var(--accent); }
-  .profile .code { display: block; font-weight: 750; letter-spacing: 0.04em; }
-  .profile .aud { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
-  .profile .def { color: var(--warn); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .profile .code { display: block; font-family: var(--font-heading); font-weight: 800; letter-spacing: 0; font-size: 28px; }
+  .profile .aud { display: block; color: var(--muted); font-weight: 400; }
+  .profile .def { color: var(--warn); font-weight: 400; }
   .strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
-  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); background: var(--chip); }
-  .chip b { color: var(--ink); font-weight: 680; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); background: var(--chip); }
+  .chip b { color: var(--ink); font-weight: 400; }
   .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
   .tab {
     text-align: left; color: var(--ink); background: rgba(8, 20, 38, 0.55); border: 1px solid var(--line);
     border-radius: 14px; padding: 10px 12px; cursor: pointer; font: inherit; min-height: 72px;
   }
-  .tab strong { display: block; font-size: 16px; }
-  .tab span { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .tab strong { display: block; font-family: var(--font-body); font-weight: 400; letter-spacing: 0; font-size: 17px; }
+  .tab span { display: block; color: var(--muted); margin-top: 4px; }
   .tab[aria-selected="true"] { border-color: var(--line-strong); }
   .tab.verify { background: linear-gradient(180deg, rgba(36, 104, 176, 0.45), rgba(8, 24, 46, 0.8)); }
   .tab.verify[aria-selected="true"] { box-shadow: 0 0 0 1px rgba(143, 212, 255, 0.55), 0 10px 28px rgba(40, 130, 220, 0.22); }
@@ -77,21 +108,23 @@
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
+  .card h2, .card h3 { margin-top: 0; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   textarea, input[type="text"], input[type="search"], input:not([type]), select {
     width: 100%; background: #081422; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
-    padding: 8px; font: 13px/1.4 ui-monospace, "Segoe UI", sans-serif;
+    padding: 8px; font-family: var(--font-body); font-weight: 400; font-size: 17px; line-height: 1.5;
+    font-variant-numeric: tabular-nums;
   }
   textarea { min-height: 120px; }
   #procedure-panel textarea { min-height: 64px; }
   #procedure-panel label { display: block; margin-top: 8px; }
-  input[type="file"] { color: var(--muted); }
+  input[type="file"] { color: var(--muted); font-family: var(--font-body); }
   input[type="file"]::file-selector-button {
     background: transparent; color: var(--accent-2); border: 1px solid var(--line-strong);
     border-radius: 8px; padding: 6px 12px; margin-right: 8px; cursor: pointer; font: inherit;
   }
   button.act, button.ghost, label.ghost {
-    border-radius: 8px; padding: 8px 14px; font-weight: 680; cursor: pointer; font: inherit;
+    border-radius: 8px; padding: 8px 14px; font-weight: 400; cursor: pointer; font: inherit;
   }
   button.act { background: var(--accent); color: #041018; border: 0; }
   button.ghost, label.ghost { background: transparent; color: var(--accent-2); border: 1px solid var(--line-strong); }
@@ -102,17 +135,17 @@
   #save-state.ok { color: var(--ok); }
   #save-state.warn { color: var(--warn); }
   @media (prefers-reduced-motion: reduce) { #save-state { transition: none; } }
-  .muted { color: var(--muted); font-size: 12px; }
-  .err { color: var(--bad); font-weight: 680; }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 880px; }
+  .muted { color: var(--muted); }
+  .err { color: var(--bad); font-weight: 400; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 880px; font-variant-numeric: tabular-nums; }
   select { width: auto; min-width: 9.5rem; max-width: 18rem; }
   td:first-child, th:first-child { white-space: nowrap; }
-  th { text-align: left; color: var(--accent-2); font-weight: 680; padding: 8px; border-bottom: 1px solid var(--line); background: #0d2038; }
+  th { text-align: left; color: var(--accent-2); font-weight: 400; padding: 8px; border-bottom: 1px solid var(--line); background: #0d2038; }
   td { padding: 8px; border-bottom: 1px solid rgba(120, 186, 255, 0.14); vertical-align: top; }
   .wrap { overflow: auto; max-height: 640px; }
   .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
   .stat { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: rgba(8, 20, 38, 0.45); }
-  .stat .n { font-size: 22px; font-weight: 750; }
+  .stat .n { font-family: var(--font-heading); font-size: 48px; font-weight: 800; letter-spacing: 0; line-height: 1; }
   .hero {
     display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: center;
     background: linear-gradient(100deg, rgba(22, 74, 130, 0.55), rgba(8, 20, 38, 0.2));
@@ -122,14 +155,14 @@
     background: conic-gradient(var(--ok) calc(var(--p) * 1%), rgba(255,255,255,0.08) 0);
     margin: 0 auto;
   }
-  .ring span { width: 112px; height: 112px; border-radius: 50%; background: #071422; display: grid; place-items: center; text-align: center; font-weight: 750; font-size: 13px; line-height: 1.15; }
-  #ring-label .muted { display: block; font-size: 10px; font-weight: 650; }
+  .ring span { width: 112px; height: 112px; border-radius: 50%; background: #071422; display: grid; place-items: center; text-align: center; font-weight: 400; font-size: 17px; line-height: 1.15; }
+  #ring-label .muted { display: block; font-weight: 400; }
   .methods { display: flex; flex-wrap: wrap; gap: 8px; }
   .method {
     min-width: 140px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(8, 20, 38, 0.4);
   }
-  .method b { display: block; font-size: 18px; color: var(--accent-2); }
-  .pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+  .method b { display: block; font-family: var(--font-heading); font-size: 32px; font-weight: 800; letter-spacing: 0; color: var(--accent-2); }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-weight: 400; }
   .High, .Failed { background: rgba(255, 120, 120, 0.18); color: var(--bad); }
   .Medium, .Evidence { background: rgba(255, 200, 100, 0.16); color: var(--warn); }
   .Low, .Open { background: rgba(140, 190, 255, 0.15); color: var(--accent-2); }
@@ -149,7 +182,7 @@
   .empty { color: var(--muted); padding: 12px 4px; }
   #procedure-panel h3 { margin: 14px 0 8px; }
   #procedure-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
-  .sugg { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .sugg { margin-top: 6px; color: var(--muted); }
   .sugg button { margin: 2px 4px 0 0; }
   .graph-scroll {
     max-height: 440px; overflow: auto; border-radius: 12px; background: #081422;
@@ -158,8 +191,9 @@
   .graph-scroll:active { cursor: grabbing; }
   .graph-scroll:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
   svg.graph { display: block; background: #081422; }
+  svg.graph text { font-family: var(--font-body); font-weight: 400; font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .graph-scroll, svg.graph { scroll-behavior: auto; } }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 20px 28px; }
+  footer { text-align: center; color: var(--muted); padding: 8px 20px 28px; margin-left: auto; margin-right: auto; }
   .hidden { display: none; }
   @media (max-width: 1100px) {
     .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -177,9 +211,9 @@
 <header class="top">
   <img src="/mark.svg" alt="">
   <div>
-    <p class="kicker">__TAGLINE__</p>
     <h1 class="word"><span>__WORDMARK_LEAD__</span><span class="tail">__WORDMARK_TAIL__</span></h1>
-    <p class="tagline"><em>__TAGLINE_SECOND__</em></p>
+    <p class="tagline">__TAGLINE__</p>
+    <p class="tagline">__TAGLINE_SECOND__</p>
     <p class="vendor">__VENDOR_LINE__</p>
   </div>
 </header>
@@ -189,7 +223,7 @@
 </p>
 <main>
   <section aria-labelledby="profile-label">
-    <h2 id="profile-label" class="kicker">Standard profile</h2>
+    <h2 id="profile-label">Standard profile</h2>
     <div class="profiles" id="profiles" role="radiogroup" aria-label="Standard profile"></div>
     <div class="strip" id="strip"></div>
     <div class="row-actions">
@@ -216,12 +250,12 @@
   <section id="panel-spec" class="panel hidden" role="tabpanel" aria-labelledby="tab-spec">
     <div class="card grid-2">
       <div>
-        <b>Import</b>
+        <h2>Import</h2>
         <p class="muted">CSV, Excel, DOCX, PDF text, or ReqIF. Parent and Depends on columns are kept.</p>
         <input id="file" type="file" accept=".csv,.xlsx,.xlsm,.docx,.pdf,.txt,.md,.reqif,.xml">
       </div>
       <div>
-        <label for="paste"><b>Or paste text</b></label>
+        <label for="paste"><h2>Or paste text</h2></label>
         <textarea id="paste" placeholder="SYS-PWR-010 The power subsystem shall ..."></textarea>
       </div>
     </div>
@@ -254,7 +288,7 @@
 
   <section id="panel-trace" class="panel hidden" role="tabpanel" aria-labelledby="tab-trace">
     <div class="card">
-      <b>Dependency graph</b>
+      <h2>Dependency graph</h2>
       <p class="muted" id="graph-help">Solid lines are parent to child. Dashed lines are dependencies. Focus the graph, then use the arrow keys to pan and plus or minus to zoom.</p>
       <div class="row-actions" id="graph-tools">
         <button class="ghost" id="graph-fit" type="button">Fit</button>
@@ -265,7 +299,7 @@
         <span class="muted" id="graph-level" role="status"></span>
       </div>
       <div class="graph-scroll" id="graph-scroll" tabindex="0" role="application" aria-labelledby="graph-help">
-        <svg class="graph" id="graph" viewBox="0 0 800 280" role="img" aria-label="Dependency graph"><text x="24" y="40" fill="#c5d8ea" font-size="13">No links yet. Load the demo project to see the graph.</text></svg>
+        <svg class="graph" id="graph" viewBox="0 0 800 280" role="img" aria-label="Dependency graph"><text x="24" y="40" fill="#c5d8ea" font-size="17">No links yet. Load the demo project to see the graph.</text></svg>
       </div>
     </div>
     <div class="card wrap"><table><thead><tr><th>ID</th><th>Link finding</th></tr></thead><tbody id="trace-rows"><tr><td colspan="2" class="empty">No links yet. Load the demo project, or set a parent in Spec.</td></tr></tbody></table></div>
@@ -275,7 +309,6 @@
     <div class="card hero">
       <div class="ring" id="ring" style="--p:0"><span id="ring-label">0%<br>closed</span></div>
       <div>
-        <p class="kicker">Verify</p>
         <h2 style="margin:0 0 6px">Method, evidence, and closure</h2>
         <p class="muted" id="verify-note">Each requirement is drafted to one of the profile's verification methods. It closes only when the status is Passed or Waived and an evidence reference is recorded.</p>
         <div class="methods" id="method-cards"></div>
@@ -319,8 +352,8 @@
   <section id="panel-insight" class="panel hidden" role="tabpanel" aria-labelledby="tab-insight">
     <div class="card"><div class="stats" id="istats"></div></div>
     <div class="card grid-2">
-      <div><b>Risk hotspots</b><div id="hotspots"><p class="empty">No project loaded. Load the demo project, or import a file in Spec.</p></div></div>
-      <div><b>Review attention</b><p class="muted">Two reviewers on the same milestone. A difference in priority or disposition is flagged.</p><div id="attention"><p class="empty">Reviewer fields appear after a project is checked.</p></div></div>
+      <div><h2>Risk hotspots</h2><div id="hotspots"><p class="empty">No project loaded. Load the demo project, or import a file in Spec.</p></div></div>
+      <div><h2>Review attention</h2><p class="muted">Two reviewers on the same milestone. A difference in priority or disposition is flagged.</p><div id="attention"><p class="empty">Reviewer fields appear after a project is checked.</p></div></div>
     </div>
   </section>
 </main>
@@ -576,7 +609,7 @@ function renderTrace() {
   const g = STATE.trace.graph;
   const layout = graphLayout || g.layout;
   if (!layout) {
-    $("graph").innerHTML = `<text x="20" y="40" fill="#c5d8ea" font-size="13">No links yet. Set a parent or a dependency in Spec.</text>`;
+    $("graph").innerHTML = `<text x="20" y="40" fill="#c5d8ea" font-size="17">No links yet. Set a parent or a dependency in Spec.</text>`;
     $("graph-level").textContent = "";
     return;
   }
@@ -598,8 +631,8 @@ function renderTrace() {
     return `<path d="M ${pts}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} opacity="0.85"/>`;
   }).join("");
   const nodes = (layout.nodes || []).map(n => `<g><title>${esc(n.id)}</title><rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="4" fill="#0c1c33" stroke="rgba(126,203,255,0.35)"/>
-    <text x="${n.x + 8}" y="${n.y + 15}" fill="#d5e6f5" font-size="12">${esc(n.id)}</text></g>`).join("");
-  svg.innerHTML = (paths + nodes) || `<text x="20" y="40" fill="#c5d8ea" font-size="13">No links yet. Set a parent or a dependency in Spec.</text>`;
+    <text x="${n.x + 8}" y="${n.y + 18}" fill="#d5e6f5" font-size="14">${esc(n.id)}</text></g>`).join("");
+  svg.innerHTML = (paths + nodes) || `<text x="20" y="40" fill="#c5d8ea" font-size="17">No links yet. Set a parent or a dependency in Spec.</text>`;
   const by = {};
   (STATE.trace.findings || []).forEach(f => { (by[f.req_id] = by[f.req_id] || []).push(f); });
   const ranked = [...STATE.requirements].sort((a, b) => ((by[b.id] || []).length - (by[a.id] || []).length));
@@ -741,7 +774,7 @@ function renderProcedurePanel() {
   const suggested = suggestedEvidenceId(row);
   const done = steps.filter(s => s.status === "Pass" || s.status === "N/A").length;
   const state = row.closure || CLOSURE(row.verification_status, row.evidence);
-  panel.innerHTML = `<h3>${esc(row.id)}${row.procedure_id ? " · " + esc(row.procedure_id) : ""}</h3>
+  panel.innerHTML = `<h3>${esc(row.id)}${row.procedure_id ? ", " + esc(row.procedure_id) : ""}</h3>
     <div id="procedure-meta"><span class="pill ${pillClass(state)}">${esc(state)}</span><span class="muted">${esc(row.verification_status || "Not started")}</span><span class="muted">${steps.length ? done + " of " + steps.length + " steps passed or N/A" : "No steps yet"}</span></div>
     ${row.verification_status === "Blocked" || row.blocked_reason ? `<p class="notice">Blocked${row.blocked_reason ? ": " + esc(row.blocked_reason) : ". Record a reason before the next run."}</p>` : ""}
     <div class="grid-2">
@@ -856,7 +889,7 @@ function renderInsight() {
   const ins = STATE.insight, c = STATE.summary.closure;
   $("istats").innerHTML = [["Closed", c.closed + "/" + c.total], ["Disagreements", ins.disagreements], ["Trace open", ins.trace_open], ["Unverified", ins.unverified], ["Avg score", STATE.summary.average_score], ["High findings", STATE.summary.by_severity.High]]
     .map(([l, n]) => `<div class="stat"><div class="n">${esc(n)}</div><div class="muted">${l}</div></div>`).join("");
-  $("hotspots").innerHTML = (ins.hotspots || []).map(h => `<div class="chip"><b>${esc(h.prefix)}</b> avg ${h.average_score} · ${h.high} high</div>`).join("") || '<p class="empty">No hotspot under the current scores.</p>';
+  $("hotspots").innerHTML = (ins.hotspots || []).map(h => `<div class="chip"><b>${esc(h.prefix)}</b> avg ${h.average_score}, ${h.high} high</div>`).join("") || '<p class="empty">No hotspot under the current scores.</p>';
   const miles = ((STATE.profile.milestones) || []).map(m => m.id);
   $("attention").innerHTML = (ins.attention || []).slice(0, 6).map(a => {
     const row = STATE.requirements.find(r => r.id === a.id);
