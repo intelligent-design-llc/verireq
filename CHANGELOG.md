@@ -12,3 +12,4 @@
 - Profiles carry a starter procedure for each verification method.
 - Import package is `verireq`. Use `python -m verireq`. If you imported the previous package name, switch those imports to `verireq`.
 - `pip install .` ships the web UI, DemoSat data, standards profiles, and the reuse library, so a clean install can start with `python -m verireq`.
+- pypdf is pinned to 7.4.2, which includes the fix for CVE-2026-150312.
