@@ -45,3 +45,6 @@ verireq = [
   "profiles/method_sets/*.yaml",
   "library/*",
 ]
+
+[tool.vercel]
+entrypoint = "verireq.hosted:app"

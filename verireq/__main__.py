@@ -11,6 +11,8 @@ def main():
     print(f"{PRODUCT_NAME} on http://{host}:{port}")
     print(TAGLINE)
     print("Rule-based and offline unless LLM_* or JIRA_* variables are set.")
+    if os.environ.get("VERIREQ_SANDBOX", "").strip().lower() in {"1", "true", "yes", "on"}:
+        print("Public DemoSat sandbox: ephemeral database, outbound connectors off.")
     uvicorn.run("verireq.app:app", host=host, port=port)
 
 

@@ -23,6 +23,10 @@ def _flag(name: str) -> bool:
 
 
 def configured() -> bool:
+    from .sandbox import enabled as sandbox_enabled
+
+    if sandbox_enabled():
+        return False
     return _flag("VERIREQ_EMBEDDINGS")
 
 

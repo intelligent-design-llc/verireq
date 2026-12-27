@@ -50,6 +50,7 @@
     max-width: 1240px; margin: 8px auto 0; padding: 10px 28px; color: var(--warn);
     font-size: 13px;
   }
+  .sandbox-banner { color: var(--accent-2); }
   main { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 2.5vw, 28px) 72px; }
   .profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0 14px; }
   .profile {
@@ -207,7 +208,7 @@
         <button class="ghost" id="project-delete" type="button">Delete</button>
         <span id="save-state" class="muted" role="status" aria-live="polite">Not saved yet</span>
       </div>
-      <p class="muted">Projects are saved in a local database on this machine. They are not uploaded.</p>
+      <p class="muted" id="store-note">Projects are saved in a local database on this machine. They are not uploaded.</p>
     </div>
   </section>
   <nav class="tabs" id="modules" role="tablist" aria-label="Modules"></nav>
@@ -361,6 +362,9 @@ async function boot() {
   $("embed-note").textContent = cfg.embeddings && cfg.embeddings.enabled
     ? "Semantic comparison is on. It uses a local model and does not send the text out."
     : "Semantic comparison is off. Near-duplicates use shared wording.";
+  if (cfg.sandbox && $("store-note")) {
+    $("store-note").textContent = "This public sandbox keeps DemoSat in a temporary database. Changes reset when the process restarts.";
+  }
   renderProfiles(); renderTabs(); renderStrip(); renderVerify();
   try {
     await refreshProjects();
