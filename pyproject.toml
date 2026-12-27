@@ -22,7 +22,7 @@ dependencies = [
 semantic = ["sentence-transformers==6.3.0"]
 
 [project.urls]
-Homepage = "https://copilot.intelligent-design.us"
+Homepage = "https://verireq.intelligent-design.us"
 Repository = "https://github.com/intelligent-design-llc/verireq"
 Issues = "https://github.com/intelligent-design-llc/verireq/issues"
 Changelog = "https://github.com/intelligent-design-llc/verireq/blob/main/CHANGELOG.md"
