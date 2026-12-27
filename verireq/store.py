@@ -3,6 +3,10 @@
 Projects live in one SQLite file under VERIREQ_DATA_DIR (default: .verireq
 in the working directory). The file name is fixed. Request fields never
 become part of a filesystem path. Nothing here opens a network connection.
+
+When VERIREQ_SANDBOX is set, the database is a fresh temporary file seeded
+with the built-in DemoSat project. VERIREQ_DATA_DIR is ignored in that mode
+so a public process cannot open a private project store.
 """
 from __future__ import annotations
 
@@ -45,6 +49,11 @@ def close() -> None:
 
 
 def data_dir() -> Path:
+    from .sandbox import data_dir as sandbox_data_dir
+    from .sandbox import enabled as sandbox_enabled
+
+    if sandbox_enabled():
+        return sandbox_data_dir()
     raw = os.environ.get("VERIREQ_DATA_DIR", "").strip()
     if "\x00" in raw:
         raise StoreError("VERIREQ_DATA_DIR is not a usable path.")
@@ -117,7 +126,12 @@ def _connect() -> sqlite3.Connection:
             pass
         _conn = conn
         _dir = directory
-        return conn
+    from .sandbox import enabled as sandbox_enabled
+    from .sandbox import seed_if_empty
+
+    if sandbox_enabled():
+        seed_if_empty()
+    return _conn
 
 
 def _txn(fn):

@@ -18,7 +18,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from . import __version__
 from . import llm
-from .brand import IMAGE_NAME, PRODUCT_NAME, public_brand
+from . import sandbox
+from .brand import IMAGE_NAME, PRODUCT_NAME, REPO_URL, SITE_URL, public_brand
 from .core import analyse, requirements_from_mappings
 from .export import to_xlsx
 from .extract import ExtractionError, extract, requirement_from_mapping, requirements_from_text
@@ -75,6 +76,19 @@ def index():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     for key, value in _tokens().items():
         html = html.replace(key, _esc(value))
+    if sandbox.enabled():
+        banner = (
+            '<p class="banner sandbox-banner" role="status" id="sandbox-banner">'
+            f"{_esc(sandbox.BANNER_TEXT)}. "
+            f'<a href="{_esc(SITE_URL)}">verireq.intelligent-design.us</a> · '
+            f'<a href="{_esc(REPO_URL)}">github.com/intelligent-design-llc/verireq</a>'
+            "</p>\n"
+        )
+        html = html.replace(
+            '<p class="banner" role="status" id="banner">',
+            banner + '<p class="banner" role="status" id="banner">',
+            1,
+        )
     return HTMLResponse(html)
 
 
@@ -87,7 +101,7 @@ def mark():
 def get_config():
     c = llm.config()
     jira = jira_config()
-    return {
+    payload = {
         "version": __version__,
         "brand": public_brand(),
         "default_profile": get_registry().default.id,
@@ -99,6 +113,18 @@ def get_config():
         "storage": {"local": True},
         "embeddings": embedding_status(),
     }
+    if sandbox.enabled():
+        payload["sandbox"] = True
+        payload["llm"] = {"enabled": False, "base_url": "", "model": ""}
+        payload["jira"] = {
+            "enabled": False,
+            "base_url": "",
+            "project": "",
+            "issue_type": jira["issue_type"],
+        }
+        payload["storage"] = {"local": True, "ephemeral": True}
+        payload["embeddings"] = {"enabled": False, "configured": False, "model": ""}
+    return payload
 
 
 @app.get("/api/profiles")
@@ -203,6 +229,11 @@ def _store_call(fn, *args):
         raise HTTPException(exc.status, str(exc)) from exc
 
 
+def _guard_sandbox_outbound() -> None:
+    if sandbox.enabled():
+        raise HTTPException(403, sandbox.OUTBOUND_DETAIL)
+
+
 @app.get("/api/demo")
 def demo_project():
     """Analysed fictional DemoSat set. No network call; the file ships with the package."""
@@ -239,6 +270,7 @@ async def analyze(request: Request):
 
 @app.post("/api/llm")
 async def llm_refine(result: dict):
+    _guard_sandbox_outbound()
     if not llm.config()["enabled"]:
         raise HTTPException(400, "LLM is not configured on the server (LLM_BASE_URL / LLM_MODEL).")
     try:
@@ -373,6 +405,7 @@ async def import_procedures(request: Request):
 
 @app.post("/api/jira/test")
 def jira_test():
+    _guard_sandbox_outbound()
     if not jira_config()["enabled"]:
         raise HTTPException(400, "Jira connector is off. Set JIRA_BASE_URL, JIRA_API_TOKEN, and JIRA_PROJECT_KEY.")
     try:
@@ -383,6 +416,7 @@ def jira_test():
 
 @app.post("/api/jira/push")
 async def jira_push(result: dict):
+    _guard_sandbox_outbound()
     if not jira_config()["enabled"]:
         raise HTTPException(400, "Jira connector is off. Set JIRA_BASE_URL, JIRA_API_TOKEN, and JIRA_PROJECT_KEY.")
     reqs = [requirement_from_mapping(r) for r in result.get("requirements") or []]
@@ -397,6 +431,7 @@ async def jira_push(result: dict):
 
 @app.post("/api/jira/pull")
 async def jira_pull(payload: dict):
+    _guard_sandbox_outbound()
     if not jira_config()["enabled"]:
         raise HTTPException(400, "Jira connector is off. Set JIRA_BASE_URL, JIRA_API_TOKEN, and JIRA_PROJECT_KEY.")
     keys = [str(k).strip() for k in (payload.get("keys") or []) if str(k).strip()]
