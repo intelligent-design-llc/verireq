@@ -10,7 +10,7 @@ VeriReq is a browser-based workbench for space-project requirements. Verificatio
 
 The product name, taglines, and module names live in [`verireq/brand.py`](verireq/brand.py). Source: [github.com/intelligent-design-llc/verireq](https://github.com/intelligent-design-llc/verireq).
 
-> **Status:** v0.2.0. Expect false positives. The product name may still change after a trademark check. This is a research workbench, not a certified verification system.
+> **Status:** v0.2.1. Expect false positives. The product name may still change after a trademark check. This is a research workbench, not a certified verification system.
 
 ## Export control and data handling
 
@@ -99,9 +99,29 @@ There is no live Xray subscription in this build, and no claim that a vendor has
 
 A direct IBM DOORS / DOORS Next connector and MBSE links (Dassault Cameo / MagicDraw, Eclipse Capella, and a generic SysML v2 API) are roadmap items only. This build does not talk to those products. The ReqIF file is the interchange path you can use with them today. See [ROADMAP.md](ROADMAP.md) and the plan in [docs/connectors-plan.md](docs/connectors-plan.md). Cameo, MagicDraw, Capella, DOORS, and SysML names belong to their owners.
 
-## Quickstart
+## Install
 
-Requires Python 3.11 or later.
+Requires Python 3.11 or later for a local install. Docker does not need a local Python.
+
+**Docker** (published image):
+
+```bash
+docker run -p 8000:8000 ghcr.io/intelligent-design-llc/verireq:latest
+```
+
+**PyPI** (v0.2.1 release):
+
+```bash
+pip install verireq
+python -m verireq
+```
+
+**Git tag** or a source checkout:
+
+```bash
+pip install git+https://github.com/intelligent-design-llc/verireq.git@v0.2.1
+python -m verireq
+```
 
 ```bash
 git clone https://github.com/intelligent-design-llc/verireq.git
@@ -109,7 +129,7 @@ cd verireq
 ./run.sh                      # creates .venv on first run, then serves http://127.0.0.1:8000
 ```
 
-Manual alternative:
+Manual source alternative:
 
 ```bash
 python3 -m venv .venv
@@ -119,21 +139,25 @@ python3 -m venv .venv
 
 Open http://127.0.0.1:8000 and choose **Load demo project**. That loads DemoSat, a fictional small-satellite set stored in the app, and opens Verify. A click-by-click script is in [DEMO.md](DEMO.md). No model endpoint and no Jira configuration are required.
 
-![Verify, with the DemoSat closure ring and TAID methods](docs/verify.png)
+![Spec, with the DemoSat requirements table](docs/images/requirements.png)
 
-![Verify procedure panel for the fictional DemoSat power-bus procedure](docs/verify-procedure.png)
+![Analyze, with DemoSat quality findings and the mass contradiction](docs/images/analyze.png)
 
-![Spec, with the imported DemoSat requirements](docs/spec.png)
+![Trace, with the DemoSat dependency graph](docs/images/trace.png)
 
-![Analyze, with profile-aware findings](docs/analyze.png)
-
-![Trace, with the layered dependency graph](docs/trace.png)
-
-![Insight, with hotspots and two-reviewer priorities](docs/insight.png)
+![Verify, with the DemoSat power-bus procedure](docs/images/verify.png)
 
 Other synthetic sets live in [`samples/`](samples/).
 
-### Docker
+### Docker details
+
+Keep saved projects across container restarts, and bind the port to localhost:
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 -v verireq-data:/data ghcr.io/intelligent-design-llc/verireq:latest
+```
+
+Build the same image from this tree:
 
 ```bash
 docker build -t verireq .
