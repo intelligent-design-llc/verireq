@@ -36,11 +36,11 @@
   .skip { position: absolute; left: -999px; top: 8px; background: #fff; color: #07111e; padding: 6px 10px; z-index: 5; }
   .skip:focus { left: 12px; }
   header.top {
-    display: grid; grid-template-columns: auto 1fr; gap: 16px 22px; align-items: center;
-    padding: 22px 28px 8px; max-width: 1240px; margin: 0 auto;
+    display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-items: center;
+    padding: 16px 28px 4px; max-width: 1240px; margin: 0 auto;
   }
-  header.top img { width: 56px; height: 56px; }
-  .word { font-size: 40px; font-weight: 720; letter-spacing: 0.01em; margin: 0; line-height: 1; }
+  header.top img { width: 48px; height: 48px; }
+  .word { font-size: 34px; font-weight: 720; letter-spacing: 0.01em; margin: 0; line-height: 1; }
   .word .tail { color: #7ecbff; }
   .kicker { letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent-2); font-size: 11px; margin: 0 0 4px; }
   .tagline { margin: 2px 0 0; max-width: 62ch; color: var(--ink); }
@@ -66,7 +66,7 @@
   .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
   .tab {
     text-align: left; color: var(--ink); background: rgba(8, 20, 38, 0.55); border: 1px solid var(--line);
-    border-radius: 14px; padding: 12px; cursor: pointer; font: inherit; min-height: 84px;
+    border-radius: 14px; padding: 10px 12px; cursor: pointer; font: inherit; min-height: 72px;
   }
   .tab strong { display: block; font-size: 16px; }
   .tab span { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
@@ -78,16 +78,23 @@
   @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  textarea, input[type="text"], input[type="search"], select {
+  textarea, input[type="text"], input[type="search"], input:not([type]), select {
     width: 100%; background: #081422; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
     padding: 8px; font: 13px/1.4 ui-monospace, "Segoe UI", sans-serif;
   }
   textarea { min-height: 120px; }
-  button.act, button.ghost {
+  #procedure-panel textarea { min-height: 64px; }
+  #procedure-panel label { display: block; margin-top: 8px; }
+  input[type="file"] { color: var(--muted); }
+  input[type="file"]::file-selector-button {
+    background: transparent; color: var(--accent-2); border: 1px solid var(--line-strong);
+    border-radius: 8px; padding: 6px 12px; margin-right: 8px; cursor: pointer; font: inherit;
+  }
+  button.act, button.ghost, label.ghost {
     border-radius: 8px; padding: 8px 14px; font-weight: 680; cursor: pointer; font: inherit;
   }
   button.act { background: var(--accent); color: #041018; border: 0; }
-  button.ghost { background: transparent; color: var(--accent-2); border: 1px solid var(--line-strong); }
+  button.ghost, label.ghost { background: transparent; color: var(--accent-2); border: 1px solid var(--line-strong); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .project-bar select, .project-bar input[type="text"] { width: 14rem; max-width: 40vw; }
@@ -97,10 +104,10 @@
   @media (prefers-reduced-motion: reduce) { #save-state { transition: none; } }
   .muted { color: var(--muted); font-size: 12px; }
   .err { color: var(--bad); font-weight: 680; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 880px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 880px; }
   select { width: auto; min-width: 9.5rem; max-width: 18rem; }
   td:first-child, th:first-child { white-space: nowrap; }
-  th { text-align: left; color: var(--accent-2); font-weight: 680; padding: 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #0d2038; }
+  th { text-align: left; color: var(--accent-2); font-weight: 680; padding: 8px; border-bottom: 1px solid var(--line); background: #0d2038; }
   td { padding: 8px; border-bottom: 1px solid rgba(120, 186, 255, 0.14); vertical-align: top; }
   .wrap { overflow: auto; max-height: 640px; }
   .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
@@ -132,9 +139,16 @@
   .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .filters button[aria-pressed="true"] { border-color: var(--line-strong); background: rgba(58, 167, 255, 0.16); }
   tr.selected td { background: rgba(58, 167, 255, 0.08); }
-  .step { border-top: 1px solid rgba(120, 186, 255, 0.16); padding: 12px 0; }
+  .step { border: 1px solid rgba(120, 186, 255, 0.16); border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: rgba(8, 20, 38, 0.35); }
   .step-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .step-actions button[aria-pressed="true"] { background: rgba(58, 167, 255, 0.22); color: var(--ink); }
+  .step-actions button[data-status="Pass"][aria-pressed="true"] { background: rgba(120, 220, 170, 0.22); }
+  .step-actions button[data-status="Fail"][aria-pressed="true"] { background: rgba(255, 120, 120, 0.22); }
+  .step-actions button[data-status="Blocked"][aria-pressed="true"] { background: rgba(186, 156, 255, 0.28); }
+  .notice { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; }
+  .empty { color: var(--muted); padding: 12px 4px; }
+  #procedure-panel h3 { margin: 14px 0 8px; }
+  #procedure-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
   .sugg { margin-top: 6px; font-size: 12px; color: var(--muted); }
   .sugg button { margin: 2px 4px 0 0; }
   .graph-scroll {
@@ -220,7 +234,7 @@
       <div class="wrap" style="margin-top:12px">
         <table>
           <thead><tr><th>ID</th><th>Requirement</th><th>Parent</th><th>Depends on</th><th></th></tr></thead>
-          <tbody id="editor"></tbody>
+          <tbody id="editor"><tr><td colspan="5" class="empty">No requirements yet. Add a row, paste text, or import a file.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -254,7 +268,7 @@
         <svg class="graph" id="graph" viewBox="0 0 800 280" role="img" aria-label="Dependency graph"><text x="24" y="40" fill="#c5d8ea" font-size="13">No links yet. Load the demo project to see the graph.</text></svg>
       </div>
     </div>
-    <div class="card wrap"><table><thead><tr><th>ID</th><th>Link finding</th></tr></thead><tbody id="trace-rows"></tbody></table></div>
+    <div class="card wrap"><table><thead><tr><th>ID</th><th>Link finding</th></tr></thead><tbody id="trace-rows"><tr><td colspan="2" class="empty">No links yet. Load the demo project, or set a parent in Spec.</td></tr></tbody></table></div>
   </section>
 
   <section id="panel-verify" class="panel" role="tabpanel" aria-labelledby="tab-verify">
@@ -273,6 +287,7 @@
         <button class="ghost" id="reqif" type="button" disabled>Export ReqIF</button>
         <button class="ghost" id="xray" type="button" disabled>Export Xray JSON</button>
         <button class="ghost" id="junit" type="button" disabled>Export Xray JUnit</button>
+        <button class="ghost" id="proc-export" type="button" disabled>Export procedures JSON</button>
         <label class="ghost" style="display:inline-block">Import Xray results<input id="xray-in" type="file" accept=".json,.xml" hidden></label>
         <button class="ghost" id="jira-test" type="button" disabled>Test Jira connection</button>
         <button class="ghost" id="jira-push" type="button" disabled>Push to Jira</button>
@@ -290,12 +305,13 @@
         <label class="ghost" style="display:inline-block">Import procedures<input id="proc-in" type="file" accept=".json,application/json" hidden></label>
       </div>
       <div class="filters" id="closure-filters" role="group" aria-label="Filter by closure"></div>
+      <div id="proc-notice" class="notice hidden" role="status"></div>
       <div id="procedure-panel"><p class="muted">Select a requirement in the table to run its procedure.</p></div>
     </div>
     <div class="card wrap">
       <table>
         <thead><tr><th>ID</th><th>Requirement</th><th>Method</th><th>Status</th><th>Evidence</th><th>Closure</th></tr></thead>
-        <tbody id="verify-rows"></tbody>
+        <tbody id="verify-rows"><tr><td colspan="6" class="empty">No requirements yet. Load the demo project, or import a file in Spec.</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -303,8 +319,8 @@
   <section id="panel-insight" class="panel hidden" role="tabpanel" aria-labelledby="tab-insight">
     <div class="card"><div class="stats" id="istats"></div></div>
     <div class="card grid-2">
-      <div><b>Risk hotspots</b><div id="hotspots"></div></div>
-      <div><b>Review attention</b><p class="muted">Two reviewers on the same milestone. A difference in priority or disposition is flagged.</p><div id="attention"></div></div>
+      <div><b>Risk hotspots</b><div id="hotspots"><p class="empty">No project loaded. Load the demo project, or import a file in Spec.</p></div></div>
+      <div><b>Review attention</b><p class="muted">Two reviewers on the same milestone. A difference in priority or disposition is flagged.</p><div id="attention"><p class="empty">Reviewer fields appear after a project is checked.</p></div></div>
     </div>
   </section>
 </main>
@@ -472,6 +488,10 @@ function showError(detail) {
 }
 function blankRow() { return { id: "SYS-NEW-010", text: "", parent_id: "", depends_on: [], verification_status: "Not started", evidence: "", method_override: "", reviews: [], external: {} }; }
 function renderEditor() {
+  if (!ROWS.length) {
+    $("editor").innerHTML = `<tr><td colspan="5" class="empty">No requirements yet. Add a row, paste text, or import a file.</td></tr>`;
+    return;
+  }
   $("editor").innerHTML = ROWS.map((r, i) => `<tr>
     <td><input aria-label="Identifier ${i + 1}" data-f="id" data-i="${i}" value="${esc(r.id)}"></td>
     <td><textarea aria-label="Requirement ${i + 1}" data-f="text" data-i="${i}">${esc(r.text)}</textarea><div class="sugg" id="sugg-${i}"></div></td>
@@ -536,7 +556,7 @@ function adopt(j, persist) {
     selectedReqId = (withProc || ROWS[0] || {}).id || "";
   }
   renderEditor(); renderAnalyze(); renderTrace(); renderVerify(); renderInsight();
-  ["xlsx", "reqif", "xray", "junit"].forEach(id => $(id).disabled = false);
+  ["xlsx", "reqif", "xray", "junit", "proc-export"].forEach(id => $(id).disabled = false);
   $("jira-push").disabled = !CONFIG.jira.enabled;
   $("jira-pull").disabled = !CONFIG.jira.enabled || !ROWS.some(r => r.external && r.external.jira);
   $("profile-used").textContent = "Profile used: " + j.profile.name + " (" + j.profile.id + ").";
@@ -549,7 +569,7 @@ function renderAnalyze() {
     .map(([l, n]) => `<div class="stat"><div class="n">${esc(n)}</div><div class="muted">${l}</div></div>`).join("");
   $("findings").innerHTML = STATE.requirements.map(r => `<tr><td>${esc(r.id)}<div class="muted">score ${r.score}</div></td><td>${
     r.findings.length ? r.findings.map(f => `<div><span class="pill ${esc(f.severity)}">${esc(f.severity)}</span> <b>${esc(f.rule_name)}</b> ${esc(f.message)}</div>`).join("") : '<span class="muted">No quality findings.</span>'
-  }</td></tr>`).join("");
+  }</td></tr>`).join("") || `<tr><td colspan="2" class="empty">No requirements to analyse.</td></tr>`;
 }
 function renderTrace() {
   if (!STATE) return;
@@ -583,7 +603,7 @@ function renderTrace() {
   const by = {};
   (STATE.trace.findings || []).forEach(f => { (by[f.req_id] = by[f.req_id] || []).push(f); });
   const ranked = [...STATE.requirements].sort((a, b) => ((by[b.id] || []).length - (by[a.id] || []).length));
-  $("trace-rows").innerHTML = ranked.map(r => `<tr><td>${esc(r.id)}</td><td>${(by[r.id] || []).map(f => `<div><span class="pill ${esc(f.severity)}">${esc(f.rule_id)}</span> ${esc(f.message)}</div>`).join("") || '<span class="muted">No link findings.</span>'}</td></tr>`).join("");
+  $("trace-rows").innerHTML = ranked.map(r => `<tr><td>${esc(r.id)}</td><td>${(by[r.id] || []).map(f => `<div><span class="pill ${esc(f.severity)}">${esc(f.rule_id)}</span> ${esc(f.message)}</div>`).join("") || '<span class="muted">No link findings.</span>'}</td></tr>`).join("") || `<tr><td colspan="2" class="empty">No requirements to trace.</td></tr>`;
 }
 function applyGraphZoom(w, h) {
   const svg = $("graph");
@@ -644,13 +664,13 @@ function renderVerify() {
     const i = indexOf(r.id);
     const method = r.method_override || (r.verification && r.verification.primary) || "";
     const state = r.closure || CLOSURE(r.verification_status, r.evidence);
-    return `<tr class="${r.id === selectedReqId ? "selected" : ""}" data-pick="${esc(r.id)}"><td>${esc(r.id)}${r.procedure_id ? `<div class="muted">${esc(r.procedure_id)}</div>` : ""}</td><td>${esc(r.text)}</td>
+    return `<tr class="${r.id === selectedReqId ? "selected" : ""}" data-pick="${esc(r.id)}" aria-selected="${r.id === selectedReqId ? "true" : "false"}"><td>${esc(r.id)}${r.procedure_id ? `<div class="muted">${esc(r.procedure_id)}</div>` : ""}</td><td>${esc(r.text)}</td>
       <td><select aria-label="Method for ${esc(r.id)}" data-v="method" data-i="${i}">${options.replace(`<option>${esc(method)}</option>`, `<option selected>${esc(method)}</option>`)}</select>
         <div class="muted">${esc((r.verification && r.verification.rationale) || "")}</div></td>
       <td><select aria-label="Status for ${esc(r.id)}" data-v="status" data-i="${i}">${statuses.map(s => `<option ${s === r.verification_status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
-      <td><input aria-label="Evidence for ${esc(r.id)}" data-v="evidence" data-i="${i}" value="${esc(r.evidence || "")}" placeholder="Report, procedure, or record id"></td>
+      <td><input type="text" aria-label="Evidence for ${esc(r.id)}" data-v="evidence" data-i="${i}" value="${esc(r.evidence || "")}" placeholder="Report, procedure, or record id"></td>
       <td><span class="pill ${pillClass(state)}">${esc(state)}</span></td></tr>`;
-  }).join("") || `<tr><td colspan="6">No requirements in this filter. Load a project, or choose All.</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">${ROWS.length ? "No requirements in this filter. Choose All, or pick another procedure." : "No requirements yet. Load the demo project, or import a file in Spec."}</td></tr>`;
   $("verify-rows").querySelectorAll("select, input").forEach(el => el.onchange = () => {
     const row = ROWS[+el.dataset.i];
     if (!row) return;
@@ -666,6 +686,8 @@ function renderVerify() {
     if (ev.target.closest("select, input, button, textarea")) return;
     selectedReqId = tr.dataset.pick;
     renderVerify();
+    const panel = $("procedure-card");
+    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   renderProcedureChrome();
 }
@@ -713,11 +735,15 @@ function currentProcedureRow() {
 function renderProcedurePanel() {
   const row = currentProcedureRow();
   const panel = $("procedure-panel");
-  if (!row) { panel.innerHTML = `<p class="muted">Select a requirement in the table to run its procedure.</p>`; return; }
+  if (!row) { panel.innerHTML = `<p class="muted">${ROWS.length ? "Select a requirement in the table to run its procedure." : "Load a project, then select a requirement to run its procedure."}</p>`; return; }
   const steps = row.steps || [];
   const entries = row.evidence_entries || [];
   const suggested = suggestedEvidenceId(row);
-  panel.innerHTML = `<h3 style="margin:12px 0 6px">${esc(row.id)}</h3>
+  const done = steps.filter(s => s.status === "Pass" || s.status === "N/A").length;
+  const state = row.closure || CLOSURE(row.verification_status, row.evidence);
+  panel.innerHTML = `<h3>${esc(row.id)}${row.procedure_id ? " · " + esc(row.procedure_id) : ""}</h3>
+    <div id="procedure-meta"><span class="pill ${pillClass(state)}">${esc(state)}</span><span class="muted">${esc(row.verification_status || "Not started")}</span><span class="muted">${steps.length ? done + " of " + steps.length + " steps passed or N/A" : "No steps yet"}</span></div>
+    ${row.verification_status === "Blocked" || row.blocked_reason ? `<p class="notice">Blocked${row.blocked_reason ? ": " + esc(row.blocked_reason) : ". Record a reason before the next run."}</p>` : ""}
     <div class="grid-2">
       <label>Procedure id<input id="pf-procedure" type="text" value="${esc(row.procedure_id || "")}" maxlength="80"></label>
       <label>Verification level<input id="pf-level" type="text" value="${esc(row.verification_level || "")}" maxlength="80"></label>
@@ -736,7 +762,7 @@ function renderProcedurePanel() {
       <label>Note<input data-step="${n}" data-key="note" type="text" value="${esc(s.note || "")}"></label>
     </div>`).join("") || `<p class="muted">No steps yet. Add one, or use the profile template.</p>`}</div>
     <h3 style="margin:8px 0">Evidence entries</h3>
-    <p class="muted">Suggested id ${esc(suggested)}. The short evidence field on the row still closes the requirement.</p>
+    <p class="muted">Suggested id ${esc(suggested)}. Keep that id on the evidence entry. Fill the short evidence field only when a report or record is actually in hand; that field, with Passed or Waived, closes the requirement.</p>
     <div class="row-actions"><button type="button" class="ghost" id="pf-add-ev">Add evidence</button><button type="button" class="ghost" id="pf-suggest">Use suggested id</button></div>
     <div id="pf-ev">${entries.map((e, n) => `<div class="step grid-2">
       <label>Evidence id<input data-ev="${n}" data-key="evidence_id" type="text" value="${esc(e.evidence_id || "")}"></label>
@@ -769,7 +795,6 @@ function renderProcedurePanel() {
     const entry = row.evidence_entries[+el.dataset.ev];
     if (!entry) return;
     entry[el.dataset.key] = el.value;
-    if (el.dataset.key === "evidence_id" && !row.evidence) row.evidence = el.value;
     syncRow(row); scheduleSave(); refreshClosure();
   });
   $("pf-add-step").onclick = () => {
@@ -786,8 +811,7 @@ function renderProcedurePanel() {
     row.evidence_entries = row.evidence_entries || [];
     const id = suggestedEvidenceId(row);
     row.evidence_entries.push({ evidence_id: id, description: "", link: "", date: id.slice(-8).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") });
-    if (!row.evidence) row.evidence = id;
-    syncRow(row); scheduleSave(); refreshClosure();
+    syncRow(row); scheduleSave(); renderProcedurePanel();
   };
 }
 function suggestedEvidenceId(row) {
@@ -832,17 +856,17 @@ function renderInsight() {
   const ins = STATE.insight, c = STATE.summary.closure;
   $("istats").innerHTML = [["Closed", c.closed + "/" + c.total], ["Disagreements", ins.disagreements], ["Trace open", ins.trace_open], ["Unverified", ins.unverified], ["Avg score", STATE.summary.average_score], ["High findings", STATE.summary.by_severity.High]]
     .map(([l, n]) => `<div class="stat"><div class="n">${esc(n)}</div><div class="muted">${l}</div></div>`).join("");
-  $("hotspots").innerHTML = (ins.hotspots || []).map(h => `<div class="chip"><b>${esc(h.prefix)}</b> avg ${h.average_score} · ${h.high} high</div>`).join("") || '<p class="muted">No hotspot under the current scores.</p>';
+  $("hotspots").innerHTML = (ins.hotspots || []).map(h => `<div class="chip"><b>${esc(h.prefix)}</b> avg ${h.average_score} · ${h.high} high</div>`).join("") || '<p class="empty">No hotspot under the current scores.</p>';
   const miles = ((STATE.profile.milestones) || []).map(m => m.id);
   $("attention").innerHTML = (ins.attention || []).slice(0, 6).map(a => {
     const row = STATE.requirements.find(r => r.id === a.id);
     const rev = (row.reviews || []);
-    const field = (n, key, value) => `<input aria-label="${esc(a.id)} reviewer ${n} ${key}" data-rev="${n}" data-key="${key}" data-id="${esc(a.id)}" value="${esc(value || "")}" placeholder="${key}">`;
+    const field = (n, key, value) => `<input type="text" aria-label="${esc(a.id)} reviewer ${n} ${key}" data-rev="${n}" data-key="${key}" data-id="${esc(a.id)}" value="${esc(value || "")}" placeholder="${key}">`;
     const r1 = rev[0] || { reviewer: "Reviewer 1", review: miles[0] || "SRR", priority: "", disposition: "" };
     const r2 = rev[1] || { reviewer: "Reviewer 2", review: miles[0] || "SRR", priority: "", disposition: "" };
     return `<div class="card"><b>${esc(a.id)}</b> ${a.disagreement ? '<span class="pill High">Disagreement</span>' : ""} <span class="muted">${esc((a.reasons || []).join("; "))}</span>
       <div class="grid-2"><div>${field(1, "priority", r1.priority)} ${field(1, "disposition", r1.disposition)}</div><div>${field(2, "priority", r2.priority)} ${field(2, "disposition", r2.disposition)}</div></div></div>`;
-  }).join("");
+  }).join("") || '<p class="empty">No review rows need attention.</p>';
   $("attention").querySelectorAll("input").forEach(el => el.onchange = () => saveReview(el));
 }
 function saveReview(el) {
@@ -942,13 +966,38 @@ $("xlsx").onclick = () => download("/api/export", "verireq-report.xlsx");
 $("reqif").onclick = () => download("/api/reqif", "verireq-requirements.reqif");
 $("xray").onclick = () => download("/api/xray/export", "verireq-xray.json");
 $("junit").onclick = () => download("/api/xray/export-junit", "verireq-xray-junit.xml");
+$("proc-export").onclick = () => {
+  if (!ROWS.length) { showError("Load a project before exporting procedures."); return; }
+  const grouped = {};
+  ROWS.forEach(row => {
+    const steps = row.steps || [];
+    const entries = row.evidence_entries || [];
+    if (!row.procedure_id && !steps.length && !entries.length && !row.blocked_reason) return;
+    const key = row.procedure_id || row.id;
+    const item = grouped[key] || (grouped[key] = {
+      procedure_id: row.procedure_id || "",
+      applies_to: [],
+      verification_level: row.verification_level || "",
+      environment: row.environment || "",
+      prerequisites: row.prerequisites || "",
+      pass_criteria: row.pass_criteria || "",
+      blocked_reason: row.blocked_reason || "",
+      verification_status: row.verification_status || "Not started",
+      steps, evidence_entries: entries,
+    });
+    item.applies_to.push(row.id);
+  });
+  const blob = new Blob([JSON.stringify({ procedures: Object.values(grouped) }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "verireq-procedures.json"; a.click();
+  $("status").textContent = "Exported procedures JSON.";
+};
 $("xray-in").onchange = async () => {
   const fd = new FormData(); fd.append("file", $("xray-in").files[0]);
   const r = await fetch("/api/xray/import", { method: "POST", body: fd });
   const j = await r.json();
   if (!r.ok) { $("status").innerHTML = `<span class="err">${esc(j.detail)}</span>`; return; }
   const by = Object.fromEntries(ROWS.map(row => [row.id, row]));
-  (j.updates || []).forEach(u => { if (by[u.req_id]) { by[u.req_id].verification_status = u.verification_status; if (u.evidence) by[u.req_id].evidence = u.evidence; if (u.steps) by[u.req_id].steps = u.steps; } });
+  (j.updates || []).forEach(u => { if (by[u.req_id]) { by[u.req_id].verification_status = u.verification_status; if (u.evidence) by[u.req_id].evidence = u.evidence; if (u.steps) by[u.req_id].steps = u.steps; if (u.blocked_reason) by[u.req_id].blocked_reason = u.blocked_reason; } });
   check();
   $("status").textContent = "Applied " + (j.updates || []).length + " Xray result(s).";
 };
@@ -990,20 +1039,34 @@ $("proc-template").onclick = () => applyTemplate();
 $("proc-in").onchange = async () => {
   const file = $("proc-in").files[0];
   if (!file) return;
+  $("status").textContent = "Importing procedures…";
+  $("proc-notice").classList.add("hidden");
   const text = await file.text();
   let body;
   try { body = JSON.parse(text); } catch (err) { showError("That file is not JSON."); return; }
-  const procedures = body.procedures || body;
+  const procedures = Array.isArray(body) ? body : (body.procedures || []);
+  if (!Array.isArray(procedures)) { showError("The procedures file needs a procedures list."); return; }
   const r = await fetch("/api/procedures/import", { method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({ requirements: ROWS, procedures, project_id: PROJECT ? PROJECT.id : "" }) });
   const j = await r.json();
   if (!r.ok) { showError(j.detail || "Could not import procedures."); return; }
   const by = Object.fromEntries((j.requirements || []).map(row => [row.id, row]));
   ROWS.forEach((row, i) => { if (by[row.id]) ROWS[i] = {...row, ...by[row.id]}; });
-  if (STATE) STATE.requirements = ROWS.map(row => ({...row}));
-  scheduleSave();
+  if (STATE) {
+    STATE.requirements = ROWS.map(row => ({...row, closure: CLOSURE(row.verification_status, row.evidence)}));
+    if (j.closure) STATE.summary.closure = j.closure;
+  }
   refreshClosure();
-  $("status").textContent = "Imported procedures.";
+  scheduleSave();
+  const unmatched = j.unmatched || [];
+  if (unmatched.length) {
+    $("proc-notice").classList.remove("hidden");
+    $("proc-notice").textContent = "Some procedure ids did not match a requirement: " + unmatched.join(", ") + ". Valid rows were still imported.";
+    $("status").innerHTML = `<span class="err" role="alert">Imported procedures. ${unmatched.length} requirement id(s) did not match.</span>`;
+  } else {
+    $("status").textContent = "Imported procedures.";
+  }
+  $("proc-in").value = "";
 };
 $("graph-fit").onclick = () => fitGraph();
 $("graph-in").onclick = () => { graphZoom = Math.min(2.5, +(graphZoom * 1.2).toFixed(3)); applyGraphZoom(); };

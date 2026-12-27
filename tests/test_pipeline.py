@@ -64,7 +64,8 @@ def test_xlsx_export_roundtrip():
     # the exported requirements sheet can be re-imported
     buf = io.BytesIO(data)
     again = extract("again.xlsx", buf.getvalue())
-    assert len(again) >= len(reqs)
+    assert len(again) == len(reqs)
+    assert [r.id for r in again] == [r.id for r in reqs]
 
 
 def test_api_end_to_end(monkeypatch):

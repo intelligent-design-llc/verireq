@@ -1,9 +1,9 @@
 """Load standards profiles from YAML.
 
-Profiles live in the repository ``profiles/`` directory, next to the
-``verireq`` package. A profile is data: terminology, verification
-methods, review names, identifier conventions, document types, and optional
-extra rules. Shared rule logic stays in ``rules.py`` and ``verification.py``.
+Profiles live in ``verireq/profiles``. A profile is data: terminology,
+verification methods, review names, identifier conventions, document types,
+and optional extra rules. Shared rule logic stays in ``rules.py`` and
+``verification.py``.
 
 Adding a standard is a new YAML file. Restart the process and the API and
 the web UI both pick it up. Files whose names start with ``_`` and the
@@ -52,7 +52,7 @@ def _procedure_templates(raw) -> dict:
 
 
 def profiles_root() -> Path:
-    return Path(__file__).resolve().parent.parent / "profiles"
+    return Path(__file__).resolve().parent / "profiles"
 
 
 class Profile:

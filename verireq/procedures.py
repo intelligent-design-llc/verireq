@@ -10,11 +10,22 @@ import re
 from datetime import datetime, timezone
 from typing import Iterable, List, Optional
 
+from .closure import closure_state
 from .limits import MAX_EVIDENCE_ENTRIES, MAX_ID_CHARS, MAX_STEPS, MAX_TEXT_CHARS
 
 STEP_STATUSES = ("Not run", "Pass", "Fail", "Blocked", "N/A")
 _STEP_FIELDS = ("number", "action", "expected_result", "actual_result", "status", "note")
 _EVIDENCE_FIELDS = ("evidence_id", "description", "link", "date")
+_FIRST_CLASS = (
+    "procedure_id",
+    "verification_level",
+    "environment",
+    "prerequisites",
+    "pass_criteria",
+    "blocked_reason",
+    "steps",
+    "evidence_entries",
+)
 
 # ReqIF attribute names. Plain strings under any other name are kept too.
 PROC_ID = "Procedure ID"
@@ -76,6 +87,12 @@ def clean_evidence_entries(raw) -> List[dict]:
 
 
 def suggested_evidence_id(procedure_id: str, req_id: str, when: Optional[datetime] = None) -> str:
+    """Return ``EV-<procedure>-<requirement>-<YYYYMMDD>``.
+
+    Procedure and requirement tokens keep letters, digits, and hyphens.
+    Other characters become a hyphen, so ``VP-04`` stays ``VP-04`` and the
+    suggested id is ``EV-VP-04-SYS-010-20261204``, not ``EV-VP04-...``.
+    """
     day = (when or datetime.now(timezone.utc)).strftime("%Y%m%d")
     proc = _token(procedure_id) or "PROC"
     rid = _token(req_id) or "REQ"
@@ -184,27 +201,68 @@ def empty_procedure() -> dict:
     }
 
 
-def apply_import(requirements: List[dict], procedures: List[dict]) -> List[dict]:
+def canonicalize_row(row: dict) -> dict:
+    """Keep first-class procedure fields and drop a legacy nested ``procedure`` dict."""
+    if not isinstance(row, dict):
+        return row
+    nested = row.pop("procedure", None)
+    if isinstance(nested, dict):
+        for key in _FIRST_CLASS:
+            if key in {"steps", "evidence_entries"}:
+                if not row.get(key) and nested.get(key):
+                    row[key] = nested[key]
+            elif not str(row.get(key) or "").strip() and nested.get(key) not in (None, ""):
+                row[key] = nested[key]
+        if nested.get("verification_status") and not str(row.get("verification_status") or "").strip():
+            row["verification_status"] = nested.get("verification_status")
+    if "steps" in row:
+        row["steps"] = clean_steps(row.get("steps"))
+    if "evidence_entries" in row:
+        row["evidence_entries"] = clean_evidence_entries(row.get("evidence_entries"))
+    if "evidence" not in row or row.get("evidence") is None:
+        row["evidence"] = ""
+    row["closure"] = closure_state(row.get("verification_status") or "Not started", row.get("evidence") or "")
+    return row
+
+
+def apply_import(requirements: List[dict], procedures: List[dict]) -> dict:
     """Merge a procedure set onto requirement rows, matched by id.
 
     A procedure may name ``applies_to`` (requirement ids) or a single
-    ``requirement_id``. Rows that are not listed are returned unchanged.
+    ``requirement_id``. Valid rows are updated. Unknown ids are returned in
+    ``unmatched`` and ``warnings``. Suggested evidence ids stay on
+    ``evidence_entries`` and do not fill the short ``evidence`` field.
     """
-    rows = [dict(row) for row in requirements if isinstance(row, dict)]
+    rows = [canonicalize_row(dict(row)) for row in requirements if isinstance(row, dict)]
     by_id = {}
     for row in rows:
         rid = str(row.get("id") or "").strip()
         if rid:
             by_id[rid] = row
+    unmatched: List[str] = []
+    warnings: List[str] = []
+    applied = 0
+    seen_unmatched = set()
     for proc in procedures or []:
         if not isinstance(proc, dict):
+            warnings.append("Skipped a procedure entry that was not an object.")
             continue
+        canonicalize_row(proc)
         targets = proc.get("applies_to") or proc.get("requirement_ids") or []
         if isinstance(targets, str):
             targets = [targets]
         single = str(proc.get("requirement_id") or "").strip()
         if single:
             targets = list(targets) + [single]
+        cleaned_targets = []
+        for rid in targets:
+            token = str(rid).strip()
+            if token and token not in cleaned_targets:
+                cleaned_targets.append(token)
+        if not cleaned_targets:
+            label = _clip(proc.get("procedure_id"), MAX_ID_CHARS) or "unnamed procedure"
+            warnings.append(f"{label} did not name a requirement id.")
+            continue
         payload = {
             "procedure_id": _clip(proc.get("procedure_id"), MAX_ID_CHARS),
             "verification_level": _clip(proc.get("verification_level"), 80),
@@ -217,14 +275,25 @@ def apply_import(requirements: List[dict], procedures: List[dict]) -> List[dict]
         }
         if isinstance(proc.get("verification_status"), str) and proc.get("verification_status"):
             payload["verification_status"] = _clip(proc.get("verification_status"), 40)
-        for rid in targets:
-            row = by_id.get(str(rid).strip())
+        for rid in cleaned_targets:
+            row = by_id.get(rid)
             if row is None:
+                if rid not in seen_unmatched:
+                    unmatched.append(rid)
+                    seen_unmatched.add(rid)
+                    warnings.append(f"{rid} is not in this project.")
                 continue
             row.update(payload)
-            if payload["evidence_entries"] and not str(row.get("evidence") or "").strip():
-                row["evidence"] = payload["evidence_entries"][0]["evidence_id"][:500]
-    return rows
+            canonicalize_row(row)
+            applied += 1
+    for row in rows:
+        canonicalize_row(row)
+    return {
+        "requirements": rows,
+        "unmatched": unmatched,
+        "warnings": warnings,
+        "applied": applied,
+    }
 
 
 def all_steps_passed(steps: List[dict]) -> bool:

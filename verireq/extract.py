@@ -21,7 +21,7 @@ from .limits import (
     MAX_TEXT_CHARS,
 )
 from .models import Requirement
-from .procedures import clean_evidence_entries, clean_steps
+from .procedures import canonicalize_row, clean_evidence_entries, clean_steps
 
 # Requirement IDs: letter prefix, at least one separator and a digit group,
 # e.g. SYS-010, PIPIT-EPS-020, REQ_12, R-3.2.1, OBC.SW.004
@@ -193,9 +193,42 @@ def requirements_from_table(header: List[str], rows: List[List[str]], source_pre
     return reqs
 
 
+_REPORT_SHEETS = {
+    "summary",
+    "findings",
+    "verification matrix",
+    "closure",
+    "trace",
+    "rules",
+    "procedures",
+}
+_REPORT_MARKERS = (
+    "suggested fix",
+    "what is still open",
+    "triggered by",
+    "primary method",
+    "findings by rule",
+    "draft verification methods",
+)
+
+
 def _table_is_requirements(header: List[str]) -> bool:
-    h = " ".join(_clean(str(c)).lower() for c in header)
-    return any(k in h for k in ("requirement", "statement", "text", "description")) or bool(re.search(r"\bid\b", h))
+    cells = [_clean(str(c)).lower() for c in header]
+    joined = " ".join(cells)
+    if any(marker in joined for marker in _REPORT_MARKERS):
+        return False
+    if "rule" in cells and "severity" in cells:
+        return False
+    if "rule id" in cells and "check" in cells:
+        return False
+    has_text = any(
+        cell in TEXT_HEADERS or "requirement" in cell or cell in {"statement", "shall statement"}
+        for cell in cells
+    )
+    has_id = any(cell in ID_HEADERS or cell.endswith(" id") or cell == "id" for cell in cells)
+    if has_text:
+        return True
+    return has_id and len([cell for cell in cells if cell]) >= 2
 
 
 # ---------------------------------------------------------------------------
@@ -308,20 +341,42 @@ def from_xlsx(data: bytes) -> List[Requirement]:
     import openpyxl
     guard_office_zip(data)
     wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-    out: List[Requirement] = []
     procedures = {}
+    sheets = []
+    has_requirements_sheet = False
     for ws in wb.worksheets:
+        title = (ws.title or "").strip()
         rows = [list(r) for r in ws.iter_rows(values_only=True)]
         rows = [r for r in rows if any(c not in (None, "") for c in r)]
+        if title.lower() == "procedures":
+            if len(rows) >= 2:
+                procedures = _procedures_from_sheet([str(c or "") for c in rows[0]], rows[1:])
+            continue
+        sheets.append((title, rows))
+        if title.lower() == "requirements":
+            has_requirements_sheet = True
+    out: List[Requirement] = []
+    for title, rows in sheets:
         if len(rows) < 2:
             continue
-        if (ws.title or "").strip().lower() == "procedures":
-            procedures = _procedures_from_sheet([str(c or "") for c in rows[0]], rows[1:])
+        name = title.lower()
+        if has_requirements_sheet and name != "requirements":
             continue
-        reqs = requirements_from_table([str(c or "") for c in rows[0]], rows[1:], source_prefix=f"{ws.title} row")
-        out.extend(reqs)
-    _attach_procedures(out, procedures)
-    return out
+        if name in _REPORT_SHEETS:
+            continue
+        header = [str(c or "") for c in rows[0]]
+        if name != "requirements" and not _table_is_requirements(header):
+            continue
+        out.extend(requirements_from_table(header, rows[1:], source_prefix=f"{title} row"))
+    unique: List[Requirement] = []
+    seen = set()
+    for req in out:
+        if req.id in seen and not req.id_generated:
+            continue
+        seen.add(req.id)
+        unique.append(req)
+    _attach_procedures(unique, procedures)
+    return unique
 
 
 def from_docx(data: bytes) -> List[Requirement]:
@@ -401,6 +456,7 @@ def requirement_from_mapping(row: dict) -> Requirement:
     depends = row.get("depends_on") or []
     if isinstance(depends, str):
         depends = [p.strip() for p in re.split(r"[,;]", depends) if p.strip()]
+    row = canonicalize_row(dict(row))
     reviews = row.get("reviews") if isinstance(row.get("reviews"), list) else []
     external = row.get("external") if isinstance(row.get("external"), dict) else {}
     llm = row.get("llm") if isinstance(row.get("llm"), dict) else None

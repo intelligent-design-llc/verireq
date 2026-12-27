@@ -10,7 +10,7 @@ VeriReq is a browser-based workbench for space-project requirements. Verificatio
 
 The product name, taglines, and module names live in [`verireq/brand.py`](verireq/brand.py). Source: [github.com/intelligent-design-llc/verireq](https://github.com/intelligent-design-llc/verireq).
 
-> **Status:** v0.2. Expect false positives. The product name may still change after a trademark check.
+> **Status:** v0.2.0. Expect false positives. The product name may still change after a trademark check. This is a research workbench, not a certified verification system.
 
 ## Export control and data handling
 
@@ -29,15 +29,15 @@ Xray and ReqIF interchange are files you download or upload. They do not contact
 
 | Module | What it does |
 |---|---|
-| Spec | Author, edit, and import requirements. CSV, Excel, DOCX, PDF (text layer), and ReqIF. Reuse suggestions come from the local library in [`library/examples.csv`](library/examples.csv). |
+| Spec | Author, edit, and import requirements. CSV, Excel, DOCX, PDF (text layer), and ReqIF. Reuse suggestions come from the local library in [`verireq/library/examples.csv`](verireq/library/examples.csv). |
 | Analyze | Shared quality rules plus near-duplicate and contradiction checks. The rule wording follows the selected profile. A model rewrite is optional and off by default. |
 | Trace | Parent and dependency links, a trace matrix, orphan and broken-link findings, and a dependency graph. |
-| Verify | The primary module. Profile methods, a verification procedure (steps, level, environment, evidence entries), status, and closure. A requirement closes only when status is Passed or Waived and an evidence reference is recorded. Blocked is its own state and needs a reason. Workbook, ReqIF, and Xray files export from here. |
+| Verify | The primary module. Profile methods, a verification procedure (steps, level, environment, evidence entries), a step runner, status, and closure. A requirement closes only when status is Passed or Waived and an evidence reference is recorded. Blocked is its own state and needs a reason. Workbook, ReqIF, Xray JSON, JUnit XML, and procedures JSON export from here. |
 | Insight | Quality and closure metrics, prefix hotspots, and two-reviewer priority with a disagreement flag for a named review such as SRR or PDR. |
 
 ## Standards profiles
 
-Profiles are YAML under [`profiles/`](profiles/). The shared checks stay in code. Terminology, verification methods, review names, identifier conventions, document types, and extra rules are data. Add a profile by dropping in a file and restarting; the API and the profile picker both read the directory.
+Profiles are YAML under [`verireq/profiles/`](verireq/profiles/). The shared checks stay in code. Terminology, verification methods, review names, identifier conventions, document types, and extra rules are data. Add a profile by dropping in a file and restarting; the API and the profile picker both read the directory.
 
 | Profile | Id | Role |
 |---|---|---|
@@ -59,9 +59,11 @@ Each requirement can carry a procedure:
 - `steps`: `{number, action, expected_result, actual_result, status, note}`. Step status is Not run, Pass, Fail, Blocked, or N/A.
 - `evidence_entries`: `{evidence_id, description, link, date}`. `link` may be a URL or a file path. The existing `evidence` string, capped at 500 characters, still decides closure together with Passed or Waived.
 
-A suggested evidence id looks like `EV-<procedure>-<requirement>-<YYYYMMDD>`.
+A suggested evidence id is `EV-<procedure>-<requirement>-<YYYYMMDD>`. Letters, digits, and hyphens in the procedure id and the requirement id are kept, so `VP-04` and `SYS-010` become `EV-VP-04-SYS-010-20261204`. Other characters become a hyphen. The compact form `EV-VP04-...` is not used.
 
-`POST /api/procedures/import` merges a set onto requirement rows, or onto a saved project when `project_id` is set:
+The suggested id belongs on the evidence entry. Importing a procedure, or clicking **Use suggested id**, does not fill the short `evidence` field. That field stays empty until a report or record is actually recorded. Closure still needs Passed or Waived plus that short field.
+
+`POST /api/procedures/import` merges a set onto requirement rows, or onto a saved project when `project_id` is set. Matching rows are updated. Unknown `applies_to` or `requirement_id` values are returned in `unmatched` and `warnings`. The closure summary is refreshed on that import and on the next save. A nested legacy `procedure` object is copied onto the first-class fields and then removed.
 
 ```json
 {
@@ -89,7 +91,7 @@ These are interchange paths, not certified connections. **Jira, Xray, IBM DOORS,
 |---|---|---|
 | ReqIF 1.1 | Import and export a requirements file with parent and depends-on relations. This is the interchange format tools such as DOORS, DOORS Next, and Polarion can exchange. | Local file. No account. |
 | Jira | Cloud (REST v3, email and API token) or Server/Data Center (REST v2, bearer token). Push creates or updates issues and can link parent and depends-on. Pull reads status in batches. | **Off** until `JIRA_BASE_URL`, `JIRA_API_TOKEN`, and `JIRA_PROJECT_KEY` are set. See [docs/jira-setup.md](docs/jira-setup.md). |
-| Xray | Export a JSON execution document (Manual `testInfo`, Cloud status names) and a JUnit file using the property names in Xray's JUnit extension (`test_key`, `requirements`). Import either shape, or the Server/DC status names `PASS` / `FAIL`, to update verification status. | Local file. No Xray account and no network call. |
+| Xray | Export a JSON execution document (Manual `testInfo`, Cloud status names) and a JUnit file using the property names in Xray's JUnit extension (`test_key`, `requirements`). A Blocked requirement is a skipped JUnit case whose message starts with `Blocked:` and the blocked reason. Import either shape, or the Server/DC status names `PASS` / `FAIL`, to update verification status. | Local file. No Xray account and no network call. |
 
 There is no live Xray subscription in this build, and no claim that a vendor has certified any mapping.
 
@@ -111,7 +113,7 @@ Manual alternative:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install .
 .venv/bin/python -m verireq
 ```
 
@@ -203,17 +205,18 @@ Profile-only checks: `STD-DOD-01`, `STD-CCSDS-01`, `STD-ISO-01`. Descriptions ar
 ```
 
 ```
-verireq/        Python package. brand.py is the product-name source.
-profiles/       standards profiles and verification cue sets
-library/        local reuse examples
-tests/          pytest
-samples/        synthetic requirement sets
+verireq/                 Python package. brand.py is the product-name source.
+verireq/profiles/        standards profiles and verification cue sets
+verireq/library/         local reuse examples
+tests/                   pytest
+samples/                 synthetic requirement sets
 ```
 
 ## Limitations
 
 - Heuristic and English-only. Expect false positives and missed contradictions.
 - PDFs need a text layer. ReqIF reads and writes string, XHTML, enumeration, integer, real, boolean, and date attributes, plus reviewer ballots. It does not cover every vendor extension. Markup is kept only for a small set of text tags; script is dropped.
+- Re-importing a VeriReq workbook reads the Requirements sheet and attaches the Procedures sheet. Other sheets in that workbook are report views, not extra requirements.
 - Jira prefers the issue type `Requirement`, then Story, then Task, unless `JIRA_ISSUE_TYPE` names a type the project actually has. Status pull maps common Jira status names; it is not a workflow sync. See [docs/jira-setup.md](docs/jira-setup.md).
 - Xray `requirementKeys` in the export are requirement ids from this tool until you link them to Jira issue keys.
 - No accounts. Projects you save are stored in local SQLite (`VERIREQ_DATA_DIR`, or `.verireq` by default). The browser also holds the working set until you save.

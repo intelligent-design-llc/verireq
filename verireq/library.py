@@ -17,7 +17,7 @@ _STOP = {
     "this", "from", "at", "as", "within",
 }
 
-LIBRARY_PATH = Path(__file__).resolve().parent.parent / "library" / "examples.csv"
+LIBRARY_PATH = Path(__file__).resolve().parent / "library" / "examples.csv"
 
 
 def _tokens(text: str) -> set:

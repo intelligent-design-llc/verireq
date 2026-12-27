@@ -22,8 +22,6 @@ LABEL org.opencontainers.image.title="VeriReq" \
       org.opencontainers.image.url="https://copilot.intelligent-design.us"
 
 COPY --chown=10001:10001 verireq ./verireq
-COPY --chown=10001:10001 profiles ./profiles
-COPY --chown=10001:10001 library ./library
 COPY --chown=10001:10001 LICENSE NOTICE ./
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app \

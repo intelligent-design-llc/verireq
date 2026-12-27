@@ -22,7 +22,7 @@ python3 -m venv .venv
 
 ## Adding a standards profile
 
-- Add `profiles/<id>.yaml`. The file name and the `id` must match. Point `verification.method_set` at `profiles/method_sets/taid.yaml` or `tari.yaml`, or inline `verification.methods`.
+- Add `verireq/profiles/<id>.yaml`. The file name and the `id` must match. Point `verification.method_set` at `verireq/profiles/method_sets/taid.yaml` or `tari.yaml`, or inline `verification.methods`.
 - Extra checks are `extra_rules` entries with `when` / `unless` terms or regular expressions. The engine in `verireq/rules.py` evaluates them. A new profile does not need a Python change.
 - Restart the process. `GET /api/profiles` and the profile picker both load the directory.
 - Do not copy standard text into the file. Number and title only.

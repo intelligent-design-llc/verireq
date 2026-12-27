@@ -26,7 +26,7 @@ Scroll to a Passed row with an evidence id, then to the payload cover marked Fai
 
 Click the power-bus row. The procedure panel opens on VP-EPS: two steps already marked Pass, an evidence entry, and the short evidence id that closes the row.
 
-Say: "A procedure is the steps you actually run. Mark each step, type what you saw, and keep the evidence id. If every step passes, the page asks before it sets the requirement to Passed. It does not do that on its own."
+Say: "A procedure is the steps you actually run. Mark each step, type what you saw, and keep the evidence id on the entry. The short evidence field is filled only when the record is in hand. If every step passes, the page asks before it sets the requirement to Passed. It does not do that on its own."
 
 Point at the closure filters and choose Blocked. The antenna-deploy row is blocked because the deployment stand is not in the lab. The ring counts blocked items beside the closed percent.
 
@@ -62,8 +62,8 @@ Say: "Two reviewers on the same milestone. If priority or disposition differs, t
 
 ## 9:00 Take the files with you
 
-Back on Verify. Click **Export workbook**, then **Export ReqIF**, then **Export Xray JSON**. Leave **Push to Jira** disabled.
+Back on Verify. Click **Export workbook**, then **Export ReqIF**, then **Export Xray JSON**, then **Export Xray JUnit**, then **Export procedures JSON**. Leave **Push to Jira** disabled.
 
-Say: "The workbook, the ReqIF file, and the Xray JSON are downloads. ReqIF is the interchange format tools such as DOORS, DOORS Next, and Polarion can read. Those names belong to their owners. This tool is not affiliated with them, and it does not claim a certified connection. Jira stays off until someone sets a base URL and a token, and that token is never written into the page."
+Say: "The workbook, the ReqIF file, the Xray JSON, the JUnit file, and the procedures JSON are downloads. A Blocked requirement is a skipped JUnit case, with the blocked reason in the skip message. Re-importing the workbook reads the Requirements sheet and the Procedures sheet. ReqIF is the interchange format tools such as DOORS, DOORS Next, and Polarion can read. Those names belong to their owners. This tool is not affiliated with them, and it does not claim a certified connection. Jira stays off until someone sets a base URL and a token, and that token is never written into the page."
 
 Close on the banner: export-controlled text stays here only while the model pass and the Jira connector remain off.
