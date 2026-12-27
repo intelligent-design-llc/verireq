@@ -4,7 +4,13 @@ VeriReq is an early workbench. The product name may still change. The roadmap is
 
 The running name is [`verireq/brand.py`](verireq/brand.py). Repository: [github.com/intelligent-design-llc/verireq](https://github.com/intelligent-design-llc/verireq). Site: [verireq.intelligent-design.us](https://verireq.intelligent-design.us).
 
-## v0.2.0 (current)
+## v0.2.1 (current)
+
+- Product site at https://verireq.intelligent-design.us
+- Published install channels: GHCR image, PyPI package, and the `v0.2.1` git tag
+- README workbench screenshots of the built-in DemoSat sample
+
+## v0.2.0
 
 - Standards profiles, with NASA systems engineering as the default and ECSS kept as one profile
 - Five modules: Spec, Analyze, Trace, Verify, Insight. Verify tracks method, evidence, and closure

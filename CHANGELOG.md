@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-27)
+
+- Product site links now use https://verireq.intelligent-design.us (PR #12). Package metadata, Docker labels, README, ROADMAP, and NOTICE point at that host.
+- Tag and manual release workflow: push the image to `ghcr.io/intelligent-design-llc/verireq` (`latest`, `vX.Y.Z`, `X.Y`, `sha-...`), attach the wheel and sdist to the GitHub Release, and publish to PyPI with Trusted Publishing. GHCR and GitHub Release assets run as separate jobs from PyPI.
+- README lists one-command installs (`docker run`, `pip install verireq`, and the `v0.2.1` git tag) and shows DemoSat workbench screenshots.
+
 ## 0.2.0 (2026-12-27)
 
 - Verify can hold a procedure on each requirement: id, level, environment, prerequisites, ordered steps, pass criteria, evidence entries, and a Blocked status with a reason. The short evidence field is unchanged. Check and save keep those fields.
