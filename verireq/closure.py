@@ -29,6 +29,17 @@ def closure_state(status: str, evidence: str) -> str:
     return "Open"
 
 
+def refresh_rows(rows: Iterable[dict]) -> list:
+    """Write the current closure state onto each row and return the list."""
+    refreshed = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        row["closure"] = closure_state(row.get("verification_status") or "Not started", row.get("evidence") or "")
+        refreshed.append(row)
+    return refreshed
+
+
 def summarize(rows: Iterable[dict]) -> dict:
     counts = Counter()
     total = 0

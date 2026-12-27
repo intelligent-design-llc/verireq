@@ -15,7 +15,9 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .closure import refresh_rows, summarize
 from .limits import MAX_REQUIREMENTS, MAX_UPLOAD_BYTES
+from .procedures import canonicalize_row
 
 _ID_RE = re.compile(r"^[0-9a-f]{32}$")
 _PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{0,40}$")
@@ -169,7 +171,21 @@ def _clean_document(document) -> dict:
     rows = document.get("rows") if isinstance(document.get("rows"), list) else []
     if len(rows) > MAX_REQUIREMENTS:
         raise StoreError(f"A project can hold at most {MAX_REQUIREMENTS} requirements.", 413)
+    rows = [canonicalize_row(dict(row)) if isinstance(row, dict) else row for row in rows]
     analysis = document.get("analysis") if isinstance(document.get("analysis"), dict) else None
+    if isinstance(analysis, dict):
+        analysis = dict(analysis)
+        reqs = analysis.get("requirements") if isinstance(analysis.get("requirements"), list) else None
+        if reqs is not None:
+            analysis["requirements"] = [
+                canonicalize_row(dict(row)) if isinstance(row, dict) else row for row in reqs
+            ]
+            refresh_rows(analysis["requirements"])
+            summary = dict(analysis.get("summary") or {})
+            summary["closure"] = summarize(analysis["requirements"])
+            analysis["summary"] = summary
+        elif rows:
+            refresh_rows(rows)
     cleaned = {"profile_id": profile_id, "rows": rows, "analysis": analysis}
     _requirement_count(cleaned)
     _reject_deep(cleaned, 24)

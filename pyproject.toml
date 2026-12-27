@@ -15,7 +15,7 @@ dependencies = [
   "httpx==0.28.1",
   "PyYAML==6.0.4",
   "defusedxml==0.7.1",
-  "setuptools==84.1.0",
+  "setuptools==84.2.1",
 ]
 
 [project.optional-dependencies]
@@ -36,3 +36,12 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["verireq*"]
+
+[tool.setuptools.package-data]
+verireq = [
+  "static/*",
+  "data/*",
+  "profiles/*.yaml",
+  "profiles/method_sets/*.yaml",
+  "library/*",
+]

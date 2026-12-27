@@ -113,9 +113,13 @@ def export_junit(reqs: List[Requirement], method_for=None) -> str:
             f'<property name="test_summary" value="{escape(name)}"/>'
         )
         body = ""
-        if (req.verification_status or "") == "Failed":
+        status = req.verification_status or ""
+        if status == "Failed":
             body = "<failure message=\"Verification status is Failed\"/>"
-        elif (req.verification_status or "") in {"Not started", "Planned"}:
+        elif status == "Blocked":
+            reason = (req.blocked_reason or "").strip() or "Verification status is Blocked"
+            body = f'<skipped message="{escape("Blocked: " + reason)}"/>'
+        elif status in {"Not started", "Planned"}:
             body = "<skipped/>"
         cases.append(
             f'<testcase classname="verireq.verification" name="{name}">'
@@ -189,15 +193,25 @@ def _from_junit(text: str) -> List[dict]:
             token = case.get("name").split()[0]
             if token:
                 req_ids.append(token)
+        skipped = case.find("skipped")
+        blocked_reason = ""
         if case.find("failure") is not None or case.find("error") is not None:
             status = "Failed"
-        elif case.find("skipped") is not None:
-            status = "Not started"
+        elif skipped is not None:
+            message = (skipped.get("message") or skipped.text or "").strip()
+            if message.lower().startswith("blocked"):
+                status = "Blocked"
+                blocked_reason = message.split(":", 1)[1].strip() if ":" in message else message
+            else:
+                status = "Not started"
         else:
             status = "Passed"
         evidence = props.get("testrun_comment") or case.get("name") or ""
         for req_id in req_ids:
-            updates.append({"req_id": req_id, "verification_status": status, "evidence": evidence})
+            item = {"req_id": req_id, "verification_status": status, "evidence": evidence}
+            if blocked_reason:
+                item["blocked_reason"] = blocked_reason
+            updates.append(item)
     return updates
 
 

@@ -1,7 +1,7 @@
 """Heuristic draft of a verification method per requirement.
 
 Cue patterns and method names come from the selected standards profile
-(``profiles/method_sets``). The score is a draft for an engineer to confirm.
+(``verireq/profiles/method_sets``). The score is a draft for an engineer to confirm.
 """
 from __future__ import annotations
 

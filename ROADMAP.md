@@ -4,13 +4,15 @@ VeriReq is an early workbench. The product name may still change. The roadmap is
 
 The running name is [`verireq/brand.py`](verireq/brand.py). Repository: [github.com/intelligent-design-llc/verireq](https://github.com/intelligent-design-llc/verireq). Site: [copilot.intelligent-design.us](https://copilot.intelligent-design.us).
 
-## v0.2 (current)
+## v0.2.0 (current)
 
 - Standards profiles, with NASA systems engineering as the default and ECSS kept as one profile
 - Five modules: Spec, Analyze, Trace, Verify, Insight. Verify tracks method, evidence, and closure
+- Verification procedures on each requirement: steps, level, environment, evidence entries, a step runner, and a Blocked status with a reason
+- Procedure JSON import and export. Unknown requirement ids are reported. Workbook re-import keeps the Requirements sheet and the Procedures sheet
 - ReqIF 1.1 import and export for tools such as DOORS, DOORS Next, and Polarion
 - Optional Jira REST connector, off unless configured
-- Xray JSON and JUnit file exchange, with no Xray account
+- Xray JSON and JUnit file exchange, with no Xray account. Blocked items export as skipped JUnit cases
 - Local rule engine that runs with the model pass and Jira connector both off
 - Saved projects in local SQLite (`VERIREQ_DATA_DIR`), with autosave. The file stays on the machine you start.
 - Optional local embeddings (`all-MiniLM-L6-v2`) for near-duplicates. Off unless `VERIREQ_EMBEDDINGS` is set. Wording checks remain the default.
