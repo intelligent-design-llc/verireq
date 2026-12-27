@@ -171,6 +171,32 @@ def test_sandbox_blocks_live_jira_and_llm_even_when_configured(sandbox_client, m
         assert "jira.example.invalid" not in response.text
 
 
+def test_hosted_entrypoint_forces_sandbox_and_seeds_demosat(monkeypatch):
+    monkeypatch.delenv("VERIREQ_SANDBOX", raising=False)
+    monkeypatch.delenv("VERIREQ_DATA_DIR", raising=False)
+    _reset_sandbox()
+    close()
+    from verireq.hosted import app as hosted_app
+    from verireq.sandbox import enabled
+
+    assert enabled() is True
+    with TestClient(hosted_app) as client:
+        config = client.get("/api/config").json()
+        assert config["sandbox"] is True
+        listed = client.get("/api/projects").json()
+        assert [project["name"] for project in listed["projects"]] == ["DemoSat"]
+        html = client.get("/").text
+        assert BANNER in html
+    close()
+    _reset_sandbox()
+
+
+def test_vercel_entrypoint_points_at_hosted_sandbox():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'entrypoint = "verireq.hosted:app"' in text
+    assert "tests.test_demo:app" not in text
+
+
 def test_sandbox_modules_and_exports_still_work(sandbox_client):
     demo = sandbox_client.get("/api/demo")
     assert demo.status_code == 200
