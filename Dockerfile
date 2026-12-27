@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 LABEL org.opencontainers.image.title="VeriReq" \
       org.opencontainers.image.source="https://github.com/intelligent-design-llc/verireq" \
-      org.opencontainers.image.url="https://copilot.intelligent-design.us"
+      org.opencontainers.image.url="https://verireq.intelligent-design.us"
 
 COPY --chown=10001:10001 verireq ./verireq
 COPY --chown=10001:10001 LICENSE NOTICE ./
