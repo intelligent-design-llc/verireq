@@ -84,8 +84,8 @@ def mark():
 
 
 _FONT_FILES = {
-    "BigShoulders.woff2": "font/woff2",
-    "HankenGrotesk.woff2": "font/woff2",
+    "FunnelDisplay.woff2": "font/woff2",
+    "HostGrotesk.woff2": "font/woff2",
 }
 
 

@@ -20,7 +20,7 @@ The sample requirements in samples/ and library/ are synthetic.
 Self-hosted fonts
 -----------------
 The web UI ships two SIL Open Font License 1.1 families in
-verireq/static/fonts/: Big Shoulders (headings) and Hanken Grotesk (body).
+verireq/static/fonts/: Funnel Display (headings) and Host Grotesk (body).
 The files were taken from Google Fonts. Each family's OFL text is stored
 beside the font file.
 
