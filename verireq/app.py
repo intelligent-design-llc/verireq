@@ -97,6 +97,21 @@ def mark():
     return FileResponse(STATIC / "mark.svg", media_type="image/svg+xml")
 
 
+_FONT_FILES = {
+    "FunnelDisplay.woff2": "font/woff2",
+    "HostGrotesk.woff2": "font/woff2",
+}
+
+
+@app.get("/fonts/{name}")
+def font_file(name: str):
+    media = _FONT_FILES.get(name)
+    path = STATIC / "fonts" / name
+    if media is None or not path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, media_type=media)
+
+
 @app.get("/api/config")
 def get_config():
     c = llm.config()
